@@ -129,3 +129,15 @@
   background: var(--accent-hover);
   transform: scale(1.03);
 }
+
+.login-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+  transform: none;
+}
+
+.login-error {
+  color: #f87171;
+  max-width: 340px;
+  line-height: 1.5;
+}

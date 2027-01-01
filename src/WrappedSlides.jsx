@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { RANGES } from "./lib/spotify";
 import "./Styles/Wrapped.css";
 
 // ── Static themes for non-content slides ────────────────────────────────────
@@ -84,9 +85,8 @@ function useImagePalette(imgUrl, fallback) {
         const accentG = Math.min(255, Math.round(dg * 1.5));
         const accentB = Math.min(255, Math.round(db * 1.5));
         const accent = `rgb(${accentR},${accentG},${accentB})`;
-        const luminance = (0.299 * dr + 0.587 * dg + 0.114 * db) / 255;
-        const text = luminance > 0.55 ? "#000000" : "#ffffff";
-        setPalette({ bg, accent, text });
+        // the background is always dark, so text is always white
+        setPalette({ bg, accent, text: "#ffffff" });
       } catch {
         setPalette(fallback);
       }
@@ -135,160 +135,219 @@ const fadeUp = {
   show: { y: 0, opacity: 1, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } },
 };
 
-// ── Slide components ─────────────────────────────────────────────────────────
+// ── Shared slide pieces ──────────────────────────────────────────────────────
 
-function IntroSlide({ theme, onLogout, userProfile }) {
-  const name = userProfile?.display_name?.split(" ")[0];
-  const avatarUrl = userProfile?.images?.[0]?.url;
+const ordinal = (n) => `${n}${["st", "nd", "rd"][n - 1] || "th"}`;
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const formatHour = (h) => `${h % 12 || 12}${h < 12 ? "am" : "pm"}`;
+const formatLength = (ms) => {
+  const seconds = Math.round(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+};
+
+// Stops a control's click from also turning the page
+const stop = (e) => e.stopPropagation();
+
+function SpotifyLink({ href }) {
+  if (!href) return null;
+  return (
+    <motion.a className="ws-link" variants={fadeUp} href={href} target="_blank" rel="noreferrer" onClick={stop}>
+      Open in Spotify
+    </motion.a>
+  );
+}
+
+// Glow background + centred, staggered text: the base of every non-photo slide
+function TextSlide({ theme, label, children }) {
   return (
     <div className="ws-slide" style={{ background: theme.bg, color: theme.text }}>
       <div className="ws-glow" style={{ background: theme.accent }} />
       <motion.div className="ws-content ws-center" variants={stagger} initial="hidden" animate="show">
-        {avatarUrl && (
+        <motion.p className="ws-label" variants={fadeUp} style={{ color: theme.accent }}>{label}</motion.p>
+        {children}
+      </motion.div>
+    </div>
+  );
+}
+
+// Full-bleed artwork with text at the bottom: artists, tracks, and albums
+function PhotoSlide({ fallbackTheme, image, label, title, subtitle, detail, url }) {
+  const theme = useImagePalette(image, fallbackTheme);
+  return (
+    <div className="ws-slide" style={{ background: theme.bg, color: theme.text }}>
+      {image && (
+        <motion.div
+          className="ws-artist-bg"
+          initial={{ scale: 1.12, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <img src={image} alt={title} />
+          <div
+            className="ws-artist-overlay"
+            style={{ background: `linear-gradient(to top, ${theme.bg} 20%, transparent 80%)` }}
+          />
+        </motion.div>
+      )}
+      <motion.div className="ws-artist-content" variants={stagger} initial="hidden" animate="show">
+        <motion.p className="ws-label" variants={fadeUp} style={{ color: theme.accent }}>{label}</motion.p>
+        <motion.h2 className="ws-artist-name" variants={fadeUp}>{title}</motion.h2>
+        {subtitle && (
+          <motion.p className="ws-artist-genre" variants={fadeUp} style={{ color: theme.accent }}>{subtitle}</motion.p>
+        )}
+        {detail && <motion.p className="ws-track-album" variants={fadeUp} style={{ opacity: 0.6 }}>{detail}</motion.p>}
+        <SpotifyLink href={url} />
+      </motion.div>
+    </div>
+  );
+}
+
+// Small bar chart; `bars` is [{ key, value, tick }] and the peak is highlighted
+function Bars({ bars, theme, summary }) {
+  const max = Math.max(...bars.map((b) => b.value));
+  return (
+    <motion.div className="ws-bars" variants={fadeUp} role="img" aria-label={summary}>
+      {bars.map((b) => (
+        <div key={b.key} className="ws-bar-col">
+          <div className="ws-bar-track">
+            <motion.div
+              className="ws-bar"
+              style={{ background: theme.accent, opacity: b.value === max ? 1 : 0.4 }}
+              initial={{ height: 0 }}
+              animate={{ height: `${(b.value / max) * 100}%` }}
+              transition={{ duration: 0.7, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            />
+          </div>
+          <span className="ws-bar-tick">{b.tick}</span>
+        </div>
+      ))}
+    </motion.div>
+  );
+}
+
+// ── Slides ───────────────────────────────────────────────────────────────────
+
+function IntroSlide({ theme, profile, range, onRangeChange, onLogout }) {
+  const name = profile.name?.split(" ")[0];
+  return (
+    <>
+      <TextSlide theme={theme} label="Personify">
+        {profile.image && (
           <motion.img
-            src={avatarUrl}
-            alt={name || "You"}
+            src={profile.image}
+            alt=""
             className="ws-avatar"
             variants={fadeUp}
             style={{ borderColor: theme.accent }}
           />
         )}
-        <motion.p className="ws-label" variants={fadeUp} style={{ color: theme.accent }}>
-          Personify
-        </motion.p>
         <motion.h1 className="ws-headline" variants={fadeUp}>
-          {name ? `${name}'s\nMusic Story` : "Your Music\nStory"}
+          {name ? `${name}'s` : "Your"} Music Story
         </motion.h1>
+        <motion.div className="ws-ranges" variants={fadeUp} role="group" aria-label="Time range" onClick={stop}>
+          {RANGES.map((r) => (
+            <button
+              key={r.id}
+              className="ws-range"
+              aria-pressed={r.id === range.id}
+              onClick={() => onRangeChange(r.id)}
+            >
+              {r.label}
+            </button>
+          ))}
+        </motion.div>
         <motion.p className="ws-body" variants={fadeUp} style={{ opacity: 0.65 }}>
-          Your top artists, tracks &amp; sounds — right now.
-          <br />Tap anywhere to continue.
+          Pick a time range, then tap to continue.
         </motion.p>
-      </motion.div>
-      <button className="ws-logout" onClick={(e) => { e.stopPropagation(); onLogout(); }}>
-        Disconnect
-      </button>
-    </div>
+      </TextSlide>
+      <button className="ws-logout" onClick={(e) => { stop(e); onLogout(); }}>Log out</button>
+    </>
   );
 }
 
-function StatSlide({ theme, label, value, unit, sublabel }) {
-  const count = useCountUp(value, true);
+function ErasSlide({ theme, eras }) {
   return (
-    <div className="ws-slide" style={{ background: theme.bg, color: theme.text }}>
-      <div className="ws-glow" style={{ background: theme.accent }} />
-      <motion.div className="ws-content ws-center" variants={stagger} initial="hidden" animate="show">
-        <motion.p className="ws-label" variants={fadeUp} style={{ color: theme.accent }}>
-          {label}
-        </motion.p>
-        <motion.div className="ws-big-number" variants={fadeUp} style={{ color: theme.accent }}>
-          {count}
-        </motion.div>
-        <motion.p className="ws-unit" variants={fadeUp}>{unit}</motion.p>
-        {sublabel && (
-          <motion.p className="ws-body" variants={fadeUp} style={{ opacity: 0.5, marginTop: "1.5rem", fontSize: "0.9rem" }}>
-            {sublabel}
-          </motion.p>
-        )}
-      </motion.div>
-    </div>
-  );
-}
-
-function ArtistSlide({ staticTheme, artist, rank }) {
-  const rankSuffix = rank === 1 ? "st" : rank === 2 ? "nd" : rank === 3 ? "rd" : "th";
-  const label = `Your ${rank}${rankSuffix} most listened artist`;
-  const img = artist.images[0]?.url;
-  const theme = useImagePalette(img, staticTheme);
-
-  return (
-    <div className="ws-slide" style={{ background: theme.bg, color: theme.text }}>
-      {img && (
-        <motion.div
-          className="ws-artist-bg"
-          initial={{ scale: 1.12, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <img src={img} alt={artist.name} />
-          <div
-            className="ws-artist-overlay"
-            style={{
-              background: `linear-gradient(to top, ${theme.bg} 30%, ${theme.bg}cc 55%, transparent 80%)`,
-            }}
-          />
-        </motion.div>
+    <TextSlide theme={theme} label="Your era">
+      <motion.h2 className="ws-title" variants={fadeUp}>The {eras.favourite}s</motion.h2>
+      {eras.decades.length > 1 && (
+        <Bars
+          theme={theme}
+          summary={`Top tracks by decade: ${eras.decades.map((d) => `${d.decade}s, ${d.count}`).join("; ")}`}
+          bars={eras.decades.map((d) => ({
+            key: d.decade, value: d.count, tick: `${String(d.decade).slice(2)}s`,
+          }))}
+        />
       )}
-      <motion.div className="ws-artist-content" variants={stagger} initial="hidden" animate="show">
-        <motion.p className="ws-label" variants={fadeUp} style={{ color: theme.accent }}>
-          {label}
-        </motion.p>
-        <motion.h2 className="ws-artist-name" variants={fadeUp}>
-          {artist.name}
-        </motion.h2>
-        {artist.genres?.length > 0 && (
-          <motion.p className="ws-artist-genre" variants={fadeUp} style={{ color: theme.accent }}>
-            {artist.genres.slice(0, 2).join(" · ")}
-          </motion.p>
-        )}
-        {artist.followers?.total != null && (
-          <motion.p className="ws-artist-followers" variants={fadeUp} style={{ opacity: 0.5 }}>
-            {artist.followers.total.toLocaleString()} followers
-          </motion.p>
-        )}
-      </motion.div>
-    </div>
+      <motion.p className="ws-body" variants={fadeUp} style={{ opacity: 0.65 }}>
+        Your furthest trip back: {eras.oldest.name} ({eras.oldest.album.year}).
+      </motion.p>
+    </TextSlide>
   );
 }
 
-function TrackSlide({ staticTheme, track, rank }) {
-  const rankSuffix = rank === 1 ? "st" : rank === 2 ? "nd" : rank === 3 ? "rd" : "th";
-  const label = `Your ${rank}${rankSuffix} most played song`;
-  const img = track.album?.images[0]?.url;
-  const artist = track.artists?.map((a) => a.name).join(", ");
-  const theme = useImagePalette(img, staticTheme);
-
+function FocusSlide({ theme, focus, averageMs, explicitPercent }) {
+  const count = useCountUp(focus.artistCount, true);
   return (
-    <div className="ws-slide" style={{ background: theme.bg, color: theme.text }}>
-      {img && (
-        <motion.div
-          className="ws-artist-bg"
-          initial={{ scale: 1.12, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <img src={img} alt={track.name} style={{ objectPosition: "center center" }} />
-          <div
-            className="ws-artist-overlay"
-            style={{
-              background: `linear-gradient(to top, ${theme.bg} 40%, ${theme.bg}cc 60%, ${theme.bg}44 80%, transparent 100%)`,
-            }}
-          />
-        </motion.div>
-      )}
-      <motion.div className="ws-artist-content" variants={stagger} initial="hidden" animate="show">
-        <motion.p className="ws-label" variants={fadeUp} style={{ color: theme.accent }}>
-          {label}
-        </motion.p>
-        <motion.h2 className="ws-artist-name" variants={fadeUp}>
-          {track.name}
-        </motion.h2>
-        {artist && (
-          <motion.p className="ws-artist-genre" variants={fadeUp} style={{ color: theme.accent }}>
-            {artist}
-          </motion.p>
-        )}
-        {track.album?.name && (
-          <motion.p className="ws-track-album" variants={fadeUp} style={{ opacity: 0.5 }}>
-            {track.album.name}
-          </motion.p>
-        )}
-      </motion.div>
-    </div>
+    <TextSlide theme={theme} label="Your rotation">
+      <motion.div className="ws-big-number" variants={fadeUp} style={{ color: theme.accent }}>{count}</motion.div>
+      <motion.p className="ws-unit" variants={fadeUp}>
+        {focus.artistCount === 1 ? "artist" : "artists"} in your top {plural(focus.trackCount, "track")}
+      </motion.p>
+      <motion.p className="ws-body" variants={fadeUp} style={{ opacity: 0.65, marginTop: "1.5rem" }}>
+        {focus.leader.count > 1 && `${focus.leader.name} takes ${focus.leader.count} of those spots. `}
+        Your average song runs {formatLength(averageMs)}, and {explicitPercent}% are explicit.
+      </motion.p>
+    </TextSlide>
   );
 }
 
-function TopGenresSlide({ genres, label = "Your top sounds" }) {
-  const topGenre = genres[0]?.genre || "";
+function ShiftSlide({ theme, shift }) {
+  const count = useCountUp(shift.freshPercent, true);
+  const names = shift.fresh.slice(0, 3).map((a) => a.name).join(", ");
+  return (
+    <TextSlide theme={theme} label="New in the last 4 weeks">
+      <motion.div className="ws-big-number" variants={fadeUp} style={{ color: theme.accent }}>{count}%</motion.div>
+      <motion.p className="ws-unit" variants={fadeUp}>of your recent artists are new</motion.p>
+      <motion.p className="ws-body" variants={fadeUp} style={{ opacity: 0.65, marginTop: "1.5rem" }}>
+        {names ? `Fresh arrivals: ${names}.` : "You know what you like, and you're sticking with it."}
+      </motion.p>
+    </TextSlide>
+  );
+}
+
+function ConstantSlide({ theme, artists }) {
+  return (
+    <TextSlide theme={theme} label="Always there">
+      {artists.slice(0, 4).map((a, i) => (
+        <motion.p key={a.id} className={`ws-list-item ws-g${i + 2}`} variants={fadeUp}>{a.name}</motion.p>
+      ))}
+      <motion.p className="ws-body" variants={fadeUp} style={{ opacity: 0.65, marginTop: "1.5rem" }}>
+        On repeat this month, this half-year, and all year.
+      </motion.p>
+    </TextSlide>
+  );
+}
+
+function ClockSlide({ theme, clock }) {
+  return (
+    <TextSlide theme={theme} label={`Your last ${clock.playCount} plays`}>
+      <motion.h2 className="ws-title" variants={fadeUp}>{formatHour(clock.peak)} is your hour</motion.h2>
+      <Bars
+        theme={theme}
+        summary={`Plays by hour of day, peaking at ${formatHour(clock.peak)}`}
+        bars={clock.hours.map((value, h) => ({ key: h, value, tick: h % 6 === 0 ? formatHour(h) : "" }))}
+      />
+      {clock.onRepeat && (
+        <motion.p className="ws-body" variants={fadeUp} style={{ opacity: 0.65 }}>
+          You played {clock.onRepeat.name} {clock.onRepeat.count} times.
+        </motion.p>
+      )}
+    </TextSlide>
+  );
+}
+
+function TopGenresSlide({ genres }) {
+  const topGenre = genres[0];
   const theme = themeForGenre(topGenre);
   const sizes = ["ws-g1", "ws-g2", "ws-g3", "ws-g4", "ws-g5"];
 
@@ -297,19 +356,19 @@ function TopGenresSlide({ genres, label = "Your top sounds" }) {
       <div className="ws-glow" style={{ background: theme.accent }} />
       <motion.div className="ws-content ws-genres-content" variants={stagger} initial="hidden" animate="show">
         <motion.p className="ws-label" variants={fadeUp} style={{ color: theme.accent }}>
-          {label}
+          Your top sounds
         </motion.p>
         <div className="ws-genre-list">
           {genres.slice(0, 5).map((g, i) => {
-            const gt = themeForGenre(g.genre);
+            const gt = themeForGenre(g);
             return (
               <motion.p
-                key={g.genre}
+                key={g}
                 className={`ws-genre-item ${sizes[i]}`}
                 variants={fadeUp}
                 style={{ color: i === 0 ? gt.accent : theme.text, opacity: 1 - i * 0.14 }}
               >
-                {g.genre}
+                {g}
               </motion.p>
             );
           })}
@@ -319,125 +378,79 @@ function TopGenresSlide({ genres, label = "Your top sounds" }) {
   );
 }
 
-function PopularitySlide({ staticTheme, topArtists, topTracks }) {
-  const avgArtistPop = topArtists.length
-    ? Math.round(topArtists.reduce((s, a) => s + (a.popularity || 0), 0) / topArtists.length)
-    : 0;
-  const avgTrackPop = topTracks.length
-    ? Math.round(topTracks.reduce((s, t) => s + (t.popularity || 0), 0) / topTracks.length)
-    : 0;
-  const overallScore = Math.round((avgArtistPop + avgTrackPop) / 2);
-
-  const vibe =
-    overallScore >= 80 ? "You love what's on the charts." :
-    overallScore >= 60 ? "You keep it pretty mainstream." :
-    overallScore >= 40 ? "A nice mix of known and niche." :
-    "Total deep cut connoisseur.";
-
-  const count = useCountUp(overallScore, true);
-
+function SummarySlide({ theme, report, range, onRefresh, onLogout }) {
+  const columns = [["Artists", report.artists], ["Tracks", report.tracks]].filter(([, items]) => items.length);
   return (
-    <div className="ws-slide" style={{ background: staticTheme.bg, color: staticTheme.text }}>
-      <div className="ws-glow" style={{ background: staticTheme.accent }} />
-      <motion.div className="ws-content ws-center" variants={stagger} initial="hidden" animate="show">
-        <motion.p className="ws-label" variants={fadeUp} style={{ color: staticTheme.accent }}>
-          Your mainstream score
-        </motion.p>
-        <motion.div className="ws-big-number" variants={fadeUp} style={{ color: staticTheme.accent }}>
-          {count}
+    <TextSlide theme={theme} label={`That's a wrap on ${range.phrase}`}>
+      {columns.length ? (
+        <motion.div className="ws-summary" variants={fadeUp}>
+          {columns.map(([heading, items]) => (
+            <div key={heading}>
+              <h3 style={{ color: theme.accent }}>{heading}</h3>
+              <ol>{items.map((item) => <li key={item.id}>{item.name}</li>)}</ol>
+            </div>
+          ))}
         </motion.div>
-        <motion.p className="ws-unit" variants={fadeUp}>out of 100</motion.p>
-        <motion.p className="ws-body" variants={fadeUp} style={{ opacity: 0.65, marginTop: "1.5rem" }}>
-          {vibe}
+      ) : (
+        <motion.p className="ws-body" variants={fadeUp}>
+          Spotify doesn&apos;t have enough listening history for this range yet.
         </motion.p>
+      )}
+      <motion.div className="ws-actions" variants={fadeUp} onClick={stop}>
+        <button className="ws-range" onClick={onRefresh}>Refresh data</button>
+        <button className="ws-range" onClick={onLogout}>Log out</button>
       </motion.div>
-    </div>
+    </TextSlide>
   );
 }
 
-function DiversitySlide({ staticTheme, allTimeGenres, recentGenres }) {
-  const allTimeCount = useCountUp(allTimeGenres, true, 1200);
-  const recentCount = useCountUp(recentGenres, true, 1400);
+// ── Slide order ──────────────────────────────────────────────────────────────
+// Each entry renders one slide; slides without enough data are left out.
+function buildSlides({ report, profile, range, onRangeChange, onRefresh, onLogout }) {
+  const { artists, tracks, genres, eras, album, focus, shift, clock } = report;
+  const theme = (i) => STATIC_THEMES[i % STATIC_THEMES.length];
 
-  return (
-    <div className="ws-slide" style={{ background: staticTheme.bg, color: staticTheme.text }}>
-      <div className="ws-glow" style={{ background: staticTheme.accent }} />
-      <motion.div className="ws-content ws-center" variants={stagger} initial="hidden" animate="show">
-        <motion.p className="ws-label" variants={fadeUp} style={{ color: staticTheme.accent }}>
-          Your musical range
-        </motion.p>
-        <motion.div className="ws-diversity-row" variants={fadeUp}>
-          <div className="ws-diversity-col">
-            <div className="ws-diversity-num" style={{ color: staticTheme.accent }}>{allTimeCount}</div>
-            <div className="ws-diversity-label" style={{ opacity: 0.6 }}>genres all time</div>
-          </div>
-          <div className="ws-diversity-divider" style={{ background: staticTheme.accent }} />
-          <div className="ws-diversity-col">
-            <div className="ws-diversity-num" style={{ color: staticTheme.accent }}>{recentCount}</div>
-            <div className="ws-diversity-label" style={{ opacity: 0.6 }}>genres lately</div>
-          </div>
-        </motion.div>
-        <motion.p className="ws-body" variants={fadeUp} style={{ opacity: 0.55, marginTop: "2rem" }}>
-          {recentGenres > allTimeGenres * 0.8
-            ? "You're still exploring everything."
-            : recentGenres < allTimeGenres * 0.4
-            ? "You've been going deep on a few things lately."
-            : "A nice balance of familiar and new."}
-        </motion.p>
-      </motion.div>
-    </div>
-  );
-}
-
-function OutroSlide({ theme, userProfile }) {
-  const name = userProfile?.display_name?.split(" ")[0];
-  return (
-    <div className="ws-slide" style={{ background: theme.bg, color: theme.text }}>
-      <div className="ws-glow" style={{ background: theme.accent }} />
-      <motion.div className="ws-content ws-center" variants={stagger} initial="hidden" animate="show">
-        <motion.p className="ws-label" variants={fadeUp} style={{ color: theme.accent }}>
-          That&apos;s a wrap{name ? `, ${name}` : ""}
-        </motion.p>
-        <motion.h1 className="ws-headline" variants={fadeUp}>
-          Your taste,<br />defined.
-        </motion.h1>
-        <motion.p className="ws-body" variants={fadeUp} style={{ opacity: 0.65 }}>
-          Come back anytime to see how your sound evolves.
-        </motion.p>
-      </motion.div>
-    </div>
-  );
+  return [
+    <IntroSlide theme={theme(0)} profile={profile} range={range} onRangeChange={onRangeChange} onLogout={onLogout} />,
+    ...artists.map((a, i) => (
+      <PhotoSlide
+        fallbackTheme={theme(i + 2)} image={a.image} url={a.url} title={a.name}
+        label={`Your ${i ? `${ordinal(i + 1)} ` : ""}top artist of ${range.phrase}`}
+        subtitle={a.genres.slice(0, 2).join(" · ")}
+      />
+    )),
+    genres.length > 0 && <TopGenresSlide genres={genres} />,
+    focus && (
+      <FocusSlide theme={theme(1)} focus={focus} averageMs={report.averageMs} explicitPercent={report.explicitPercent} />
+    ),
+    ...tracks.map((t, i) => (
+      <PhotoSlide
+        fallbackTheme={theme(i + 2)} image={t.album.image} url={t.url} title={t.name}
+        label={`Your ${i ? `${ordinal(i + 1)} ` : ""}top song of ${range.phrase}`}
+        subtitle={t.artists.map((a) => a.name).join(", ")} detail={t.album.name}
+      />
+    )),
+    album && (
+      <PhotoSlide
+        fallbackTheme={theme(3)} image={album.image} url={album.url} title={album.name}
+        label="The album you lived in" subtitle={album.artist}
+        detail={`${album.count} of your top tracks`}
+      />
+    ),
+    eras && <ErasSlide theme={theme(3)} eras={eras} />,
+    shift && <ShiftSlide theme={theme(4)} shift={shift} />,
+    shift?.constant.length > 0 && <ConstantSlide theme={theme(2)} artists={shift.constant} />,
+    clock && <ClockSlide theme={theme(5)} clock={clock} />,
+    <SummarySlide theme={theme(0)} report={report} range={range} onRefresh={onRefresh} onLogout={onLogout} />,
+  ].filter(Boolean);
 }
 
 // ── Main component ───────────────────────────────────────────────────────────
 
-export default function WrappedSlides({ topArtists, topTracks, recentTracks, genresByRange, userProfile, onLogout }) {
-  const allTimeGenres = genresByRange["long_term"] || [];
-  const recentGenres = genresByRange["short_term"] || [];
-
-  const slides = [
-    { type: "intro" },
-    ...(allTimeGenres.length
-      ? [{ type: "stat", label: "You've explored", value: allTimeGenres.length, unit: "different genres", sublabel: "across your entire Spotify history", themeIdx: 1 }]
-      : []),
-    ...topArtists.slice(0, 5).map((artist, i) => ({ type: "artist", artist, rank: i + 1, themeIdx: i + 2 })),
-    ...(allTimeGenres.length ? [{ type: "genres", genres: allTimeGenres }] : []),
-    ...topTracks.slice(0, 5).map((track, i) => ({ type: "track", track, rank: i + 1, themeIdx: i + 2 })),
-    ...(topArtists.length && topTracks.length
-      ? [{ type: "popularity", topArtists, topTracks, themeIdx: 3 }]
-      : []),
-    ...(allTimeGenres.length && recentGenres.length
-      ? [{ type: "diversity", allTimeGenres: allTimeGenres.length, recentGenres: recentGenres.length, themeIdx: 4 }]
-      : []),
-    ...(recentGenres.length ? [{ type: "recentGenres", genres: recentGenres }] : []),
-    { type: "outro" },
-  ];
-
+export default function WrappedSlides(props) {
+  const slides = buildSlides(props);
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
-
-  // Static theme used only for progress bar, arrows, and non-image slides
-  const staticTheme = STATIC_THEMES[index % STATIC_THEMES.length];
 
   const go = useCallback(
     (dir) => {
@@ -451,7 +464,8 @@ export default function WrappedSlides({ topArtists, topTracks, recentTracks, gen
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === "ArrowRight" || e.key === " ") go(1);
+      // Space on a focused button or link belongs to that control
+      if (e.key === "ArrowRight" || (e.key === " " && !e.target.closest?.("button, a"))) go(1);
       if (e.key === "ArrowLeft") go(-1);
     };
     window.addEventListener("keydown", onKey);
@@ -489,8 +503,6 @@ export default function WrappedSlides({ topArtists, topTracks, recentTracks, gen
     go(x > w / 2 ? 1 : -1);
   };
 
-  const slide = slides[index];
-
   return (
     <div
       className="ws-root"
@@ -523,58 +535,7 @@ export default function WrappedSlides({ topArtists, topTracks, recentTracks, gen
           transition={{ duration: 0.38, ease: [0.32, 0.72, 0, 1] }}
           style={{ position: "absolute", inset: 0 }}
         >
-          {slide.type === "intro" && (
-            <IntroSlide theme={staticTheme} onLogout={onLogout} userProfile={userProfile} />
-          )}
-          {slide.type === "stat" && (
-            <StatSlide
-              theme={STATIC_THEMES[slide.themeIdx % STATIC_THEMES.length]}
-              label={slide.label}
-              value={slide.value}
-              unit={slide.unit}
-              sublabel={slide.sublabel}
-            />
-          )}
-          {slide.type === "artist" && (
-            <ArtistSlide
-              staticTheme={STATIC_THEMES[slide.themeIdx % STATIC_THEMES.length]}
-              artist={slide.artist}
-              rank={slide.rank}
-            />
-          )}
-          {slide.type === "track" && (
-            <TrackSlide
-              staticTheme={STATIC_THEMES[slide.themeIdx % STATIC_THEMES.length]}
-              track={slide.track}
-              rank={slide.rank}
-            />
-          )}
-          {slide.type === "genres" && (
-            <TopGenresSlide genres={slide.genres} label="Your top sounds" />
-          )}
-          {slide.type === "recentGenres" && (
-            <TopGenresSlide genres={slide.genres} label="What you've been into lately" />
-          )}
-          {slide.type === "popularity" && (
-            <PopularitySlide
-              staticTheme={STATIC_THEMES[slide.themeIdx % STATIC_THEMES.length]}
-              topArtists={slide.topArtists}
-              topTracks={slide.topTracks}
-            />
-          )}
-          {slide.type === "diversity" && (
-            <DiversitySlide
-              staticTheme={STATIC_THEMES[slide.themeIdx % STATIC_THEMES.length]}
-              allTimeGenres={slide.allTimeGenres}
-              recentGenres={slide.recentGenres}
-            />
-          )}
-          {slide.type === "outro" && (
-            <OutroSlide
-              theme={STATIC_THEMES[(slides.length - 1) % STATIC_THEMES.length]}
-              userProfile={userProfile}
-            />
-          )}
+          {slides[index]}
         </motion.div>
       </AnimatePresence>
 

@@ -1,16 +1,15 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Styles/Login.css";
-import { generateAndStoreState, getStoredTokens, isTokenExpired, clearTokens } from "./spotifyAuth";
+import { getAccessToken, removeLegacyTokens, startLogin } from "./lib/session";
 
-const CLIENT_ID = process.env.REACT_APP_CLIENT_ID || "YOUR_CLIENT_ID";
-const AUTH_ENDPOINT = "https://accounts.spotify.com/authorize";
-const SCOPES = "user-top-read user-read-private";
-
-// Derived at runtime so it's always correct on any host (Netlify, localhost, etc.)
-function getRedirectUri() {
-  return `${window.location.origin}/callback`;
-}
+// Codes set by the server's /callback handler
+const AUTH_ERRORS = {
+  access_denied: "You declined the Spotify connection. Connect whenever you're ready.",
+  state_mismatch: "That login link expired. Please try again.",
+  misconfigured: "This site's Spotify settings are wrong. The site owner needs to fix them.",
+  login_failed: "Couldn't complete the Spotify login. Please try again.",
+};
 
 const SpotifyIcon = () => (
   <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -19,31 +18,26 @@ const SpotifyIcon = () => (
 );
 
 const Login = () => {
-  const [loggedIn, setLoggedIn] = useState(false);
   const navigate = useNavigate();
+  const [checking, setChecking] = useState(true);
+  const [errorCode] = useState(() => new URLSearchParams(window.location.search).get("auth_error"));
 
+  // Anyone who hasn't logged out goes straight to their story
   useEffect(() => {
-    const { accessToken, expiry } = getStoredTokens();
-    setLoggedIn(Boolean(accessToken) && !isTokenExpired(expiry));
-  }, []);
-
-  const handleLogin = () => {
-    const state = generateAndStoreState();
-    const redirectUri = getRedirectUri();
-    const params = new URLSearchParams({
-      client_id: CLIENT_ID,
-      response_type: "code",
-      redirect_uri: redirectUri,
-      scope: SCOPES,
-      state,
-    });
-    window.location.href = `${AUTH_ENDPOINT}?${params.toString()}`;
-  };
-
-  const logout = () => {
-    clearTokens();
-    setLoggedIn(false);
-  };
+    removeLegacyTokens();
+    window.history.replaceState(null, "", "/"); // don't repeat the error on reload
+    let active = true;
+    getAccessToken().then(
+      () => active && navigate("/wrapped", { replace: true }),
+      (err) => {
+        if (!active) return;
+        // Spotify's 180-day limit, not a logout: renew without asking
+        if (err.code === "session_aged_out") startLogin();
+        else setChecking(false);
+      }
+    );
+    return () => { active = false; };
+  }, [navigate]);
 
   return (
     <div className="login-page">
@@ -52,23 +46,14 @@ const Login = () => {
       </div>
       <h1 className="login-title">Personify</h1>
       <p className="login-subtitle">
-        Discover your music identity — top artists, genres, and listening habits from your Spotify history.
+        Discover your music identity: top artists, songs, eras, and listening habits from your Spotify history.
       </p>
-      {loggedIn ? (
-        <div className="login-logged-in">
-          <span className="login-status">Connected to Spotify</span>
-          <button className="login-go-dashboard" onClick={() => navigate("/callback")}>
-            Go to Dashboard
-          </button>
-          <button className="btn-secondary" onClick={logout}>
-            Disconnect
-          </button>
-        </div>
-      ) : (
-        <button className="login-btn" onClick={handleLogin}>
-          Connect with Spotify
-        </button>
+      {errorCode && (
+        <p className="login-error" role="alert">{AUTH_ERRORS[errorCode] || AUTH_ERRORS.login_failed}</p>
       )}
+      <button className="login-btn" onClick={startLogin} disabled={checking}>
+        {checking ? "Checking login…" : "Connect with Spotify"}
+      </button>
     </div>
   );
 };

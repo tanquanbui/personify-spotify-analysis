@@ -1,207 +1,103 @@
-import React, { useEffect, useState, useCallback } from "react";
-import axios from "axios";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import WrappedSlides from "./WrappedSlides";
+import { buildReport } from "./lib/analysis";
+import { loadListeningData, RANGES } from "./lib/spotify";
+import { logout, onLogoutElsewhere, startLogin } from "./lib/session";
 import "./Styles/Wrapped.css";
-import {
-  exchangeCodeForToken,
-  getValidAccessToken,
-  refreshAccessToken,
-  consumeStoredState,
-  clearTokens,
-} from "./spotifyAuth";
 
-const TIME_RANGES = ["long_term", "medium_term", "short_term"];
+// ── Error wording ───────────────────────────────────────────────────────────
+function describeError(error) {
+  if (error.code === "session_revoked") {
+    return { text: "Spotify ended this connection. Please connect again.", reconnect: true };
+  }
+  if (error.code === "misconfigured") {
+    return { text: "This site's Spotify settings are wrong. Your login is safe; the site owner needs to fix them." };
+  }
+  if (error.reason === "QUOTA_EXCEEDED" || error.status === 429) {
+    return { text: "Spotify is limiting requests right now. You're still logged in; try again later." };
+  }
+  if (error.status === 403) {
+    return { text: "Spotify refused access. The site owner may need to add your account to the app's user list." };
+  }
+  return { text: "Couldn't reach Spotify. You're still logged in; try again in a moment." };
+}
 
 const Dashboard = () => {
   const navigate = useNavigate();
-  const [token, setToken] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [authError, setAuthError] = useState(null);
-  const [topArtists, setTopArtists] = useState([]);
-  const [genresByRange, setGenresByRange] = useState({});
-  const [dataReady, setDataReady] = useState(false);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [rangeId, setRangeId] = useState("long_term");
 
-  const logout = useCallback(() => {
-    clearTokens();
-    setToken(null);
-    navigate("/");
-  }, [navigate]);
-
-  // Handle OAuth callback or restore existing session
-  useEffect(() => {
-    const init = async () => {
-      const params = new URLSearchParams(window.location.search);
-      const code = params.get("code");
-      const state = params.get("state");
-      const error = params.get("error");
-
-      if (error) {
-        setAuthError(`Spotify authorization failed: ${error}`);
-        window.history.replaceState(null, "", "/callback");
-        setLoading(false);
-        return;
-      }
-
-      if (code) {
-        const expectedState = consumeStoredState();
-        window.history.replaceState(null, "", "/callback");
-
-        if (!state || state !== expectedState) {
-          setAuthError("State mismatch — possible CSRF. Please log in again.");
-          setLoading(false);
-          return;
-        }
-
-        try {
-          const data = await exchangeCodeForToken(code);
-          setToken(data.access_token);
-        } catch (err) {
-          console.error("Token exchange failed:", err);
-          setAuthError("Couldn't complete Spotify login. Please try again.");
-        }
-        setLoading(false);
-        return;
-      }
-
-      const validToken = await getValidAccessToken();
-      setToken(validToken || null);
-      setLoading(false);
-    };
-
-    init();
-  }, []);
-
-  const authorizedGet = useCallback(
-    async (url) => {
+  // ── Load listening data ───────────────────────────────────────────────────
+  const load = useCallback(
+    async (options) => {
+      setData(null);
+      setError(null);
       try {
-        return await axios.get(url, { headers: { Authorization: `Bearer ${token}` } });
+        setData(await loadListeningData(options));
       } catch (err) {
-        if (err.response?.status === 401) {
-          const newToken = await refreshAccessToken();
-          if (newToken) {
-            setToken(newToken);
-            return axios.get(url, { headers: { Authorization: `Bearer ${newToken}` } });
-          }
-          logout();
-        }
-        throw err;
+        if (err.code === "no_session") return navigate("/", { replace: true });
+        // Spotify ends every login after 180 days. The user never logged out, so
+        // renew it; Spotify normally sends them straight back without a prompt.
+        if (err.code === "session_aged_out") return startLogin();
+        console.error("Loading Spotify data failed:", err);
+        setError(describeError(err));
       }
     },
-    [token, logout]
+    [navigate]
   );
 
-  const [topTracks, setTopTracks] = useState([]);
-  const [recentTracks, setRecentTracks] = useState([]);
-  const [userProfile, setUserProfile] = useState(null);
+  useEffect(() => { load(); }, [load]);
 
-  // Fetch all data once we have a token
-  useEffect(() => {
-    if (!token) return;
+  // ── Logout, here or in another tab ────────────────────────────────────────
+  useEffect(() => onLogoutElsewhere(() => navigate("/", { replace: true })), [navigate]);
 
-    const fetchAll = async () => {
-      try {
-        const [artistRes, trackRes, recentTrackRes, profileRes, ...genreRaws] = await Promise.all([
-          authorizedGet("https://api.spotify.com/v1/me/top/artists?time_range=long_term&limit=5"),
-          authorizedGet("https://api.spotify.com/v1/me/top/tracks?time_range=long_term&limit=5"),
-          authorizedGet("https://api.spotify.com/v1/me/top/tracks?time_range=short_term&limit=50"),
-          authorizedGet("https://api.spotify.com/v1/me"),
-          ...TIME_RANGES.map((range) =>
-            authorizedGet(`https://api.spotify.com/v1/me/top/artists?time_range=${range}`)
-          ),
-        ]);
+  const handleLogout = useCallback(async () => {
+    try {
+      await logout();
+      navigate("/", { replace: true });
+    } catch {
+      setError({ text: "Couldn't log you out. Check your connection and try again.", logout: true });
+    }
+  }, [navigate]);
 
-        setTopArtists(artistRes.data.items || []);
-        setTopTracks(trackRes.data.items || []);
-        setRecentTracks(recentTrackRes.data.items || []);
-        setUserProfile(profileRes.data || null);
+  const report = useMemo(() => data && buildReport(data, rangeId), [data, rangeId]);
 
-        const genreResults = TIME_RANGES.map((range, i) => {
-          const artists = genreRaws[i].data.items || [];
-          const counts = {};
-          artists.forEach((a) =>
-            (a.genres || []).forEach((g) => { counts[g] = (counts[g] || 0) + 1; })
-          );
-          return [
-            range,
-            Object.entries(counts)
-              .sort((a, b) => b[1] - a[1])
-              .map(([genre, count]) => ({ genre, count })),
-          ];
-        });
-
-        setGenresByRange(Object.fromEntries(genreResults));
-        setDataReady(true);
-      } catch (err) {
-        console.error("Data fetch failed:", err);
-        setDataReady(true);
-      }
-    };
-
-    fetchAll();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
-
-  // ── Render ──────────────────────────────────────────────────────────────
-
-  if (loading) {
+  // ── Render ────────────────────────────────────────────────────────────────
+  if (error) {
+    const [label, action] = error.reconnect
+      ? ["Reconnect", startLogin]
+      : ["Try again", error.logout ? handleLogout : () => load()];
     return (
       <div className="ws-loading">
+        <p className="ws-message" role="alert">{error.text}</p>
+        <button className="ws-retry" onClick={action}>{label}</button>
+      </div>
+    );
+  }
+
+  if (!report) {
+    return (
+      <div className="ws-loading" role="status">
         <div className="ws-loading-dots">
           <div className="ws-loading-dot" />
           <div className="ws-loading-dot" />
           <div className="ws-loading-dot" />
         </div>
-      </div>
-    );
-  }
-
-  if (authError) {
-    return (
-      <div className="ws-loading">
-        <p style={{ color: "#a7a7a7", textAlign: "center", maxWidth: 320 }}>{authError}</p>
-        <button
-          style={{
-            marginTop: "1.5rem", background: "#1DB954", color: "#000", border: "none",
-            borderRadius: "500px", padding: "12px 32px", fontWeight: 700,
-            fontSize: "0.85rem", letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer",
-          }}
-          onClick={() => navigate("/")}
-        >
-          Back to Login
-        </button>
-      </div>
-    );
-  }
-
-  if (!token) {
-    navigate("/");
-    return null;
-  }
-
-  if (!dataReady) {
-    return (
-      <div className="ws-loading">
-        <div className="ws-loading-dots">
-          <div className="ws-loading-dot" />
-          <div className="ws-loading-dot" />
-          <div className="ws-loading-dot" />
-        </div>
-        <p style={{ color: "#535353", fontSize: "0.85rem", marginTop: "1rem" }}>
-          Loading your music…
-        </p>
+        <p className="ws-message">Loading your music…</p>
       </div>
     );
   }
 
   return (
     <WrappedSlides
-      topArtists={topArtists}
-      topTracks={topTracks}
-      recentTracks={recentTracks}
-      genresByRange={genresByRange}
-      userProfile={userProfile}
-      onLogout={logout}
+      report={report}
+      profile={data.profile}
+      range={RANGES.find((r) => r.id === rangeId)}
+      onRangeChange={setRangeId}
+      onRefresh={() => load({ force: true })}
+      onLogout={handleLogout}
     />
   );
 };

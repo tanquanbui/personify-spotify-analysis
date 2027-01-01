@@ -327,3 +327,130 @@
 
 .ws-loading-dots .ws-loading-dot:nth-child(2) { animation-delay: 0.15s; }
 .ws-loading-dots .ws-loading-dot:nth-child(3) { animation-delay: 0.3s; }
+
+/* ── Loading / error message ── */
+.ws-message {
+  color: #a7a7a7;
+  text-align: center;
+  max-width: 320px;
+  line-height: 1.5;
+}
+
+.ws-retry {
+  background: #1DB954;
+  color: #000;
+  border: none;
+  border-radius: 500px;
+  padding: 12px 32px;
+  font-weight: 700;
+}
+
+/* ── Slide titles and lists ── */
+.ws-title {
+  font-size: clamp(2.5rem, 9vw, 4.5rem);
+  line-height: 1.05;
+}
+
+.ws-list-item {
+  font-family: 'Questrial', sans-serif;
+  line-height: 1.2;
+}
+
+/* ── Spotify link ── */
+.ws-link {
+  display: inline-block;
+  margin-top: 1.25rem;
+  color: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+
+/* ── Pill buttons: time range, refresh, log out ── */
+.ws-ranges,
+.ws-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  cursor: default;
+}
+
+.ws-actions {
+  margin: 2rem 0 0;
+}
+
+.ws-range {
+  background: transparent;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 500px;
+  padding: 10px 18px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.ws-range[aria-pressed="true"] {
+  background: #1DB954;
+  border-color: #1DB954;
+  color: #000;
+}
+
+/* ── Bar chart ── */
+.ws-bars {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  max-width: 380px;
+  margin: 2rem 0;
+}
+
+.ws-bar-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.ws-bar-track {
+  height: 140px;
+  display: flex;
+  align-items: flex-end;
+}
+
+.ws-bar {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+}
+
+.ws-bar-tick {
+  display: block;
+  height: 1.2em;
+  margin-top: 0.4rem;
+  font-size: 0.75rem;
+  opacity: 0.6;
+  white-space: nowrap;
+}
+
+/* ── Summary ── */
+.ws-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  width: 100%;
+  text-align: left;
+}
+
+.ws-summary h3 {
+  margin-bottom: 0.75rem;
+}
+
+.ws-summary ol {
+  margin: 0;
+  padding-left: 1.2rem;
+  line-height: 1.4;
+}
+
+.ws-summary li {
+  margin-bottom: 0.5rem;
+  overflow-wrap: anywhere;
+}
