@@ -21,17 +21,16 @@ export function Movement({ value }) {
 }
 
 // ── Song row ────────────────────────────────────────────────────────────────
-// `children` go at the end of the row; `reason` adds a line saying why it's here.
-export function TrackRow({ track, rank, reason, children }) {
+// `children` go at the end of the row.
+export function TrackRow({ track, rank, children }) {
   return (
     <li>
       <a href={track.url} target="_blank" rel="noreferrer">
-        {rank && <span className="rank">{rank}</span>}
+        <span className="rank">{rank}</span>
         <Artwork src={track.album.image} className="sleeve" />
         <span className="track">
           <strong>{track.name}</strong>
           <span>{track.artists.map((a) => a.name).join(", ")}</span>
-          {reason && <span className="reason">{reason}</span>}
         </span>
         {children}
       </a>

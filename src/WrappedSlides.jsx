@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import Sidekick from "./dashboard/Sidekick";
 import { sampleColor } from "./lib/palette";
 import { formatHour, formatLength, plural } from "./lib/format";
 import "./Styles/Wrapped.css";
@@ -281,6 +282,9 @@ function ClockSlide({ theme, clock }) {
 function VibeSlide({ theme, vibe }) {
   return (
     <TextSlide theme={theme} label="Your vibe">
+      <motion.div className="ws-sidekick" variants={fadeUp} style={{ "--sk-body": theme.accent }}>
+        <Sidekick positions={Object.fromEntries(vibe.traits.map((t) => [t.id, t.position]))} />
+      </motion.div>
       <motion.h2 className="ws-title" variants={fadeUp}>You’re {vibe.title}</motion.h2>
       <motion.p className="ws-body" variants={fadeUp} style={{ opacity: 0.65 }}>
         We can tell because {vibe.evidence.join(", and ")}.

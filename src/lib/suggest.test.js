@@ -3,7 +3,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 // ── Fake Spotify ────────────────────────────────────────────────────────────
 vi.mock("./spotify", async (original) => ({ ...(await original()), spotifyGet: vi.fn() }));
 const { spotifyGet, SpotifyApiError } = await import("./spotify");
-const { findCollaborators, loadCandidates, pickSuggestions } = await import("./suggest");
+const { buildDeck, findCollaborators, loadCandidates, pickSuggestions } = await import("./suggest");
 
 // ── Sample data ─────────────────────────────────────────────────────────────
 const person = (id) => ({ id, name: id.toUpperCase(), genres: [] });
@@ -57,6 +57,13 @@ test("releases must be recent, out already, and fully dated", () => {
     album("vague", "2026"), album("new", "2026-05-20"),
   ];
   expect(pickSuggestions(data, { ...none, releases }, now).releases.map((a) => a.id)).toEqual(["new"]);
+});
+
+test("the deck alternates between lists and drops gaps", () => {
+  const pick = (id) => ({ track: track(id, ["fav"]), reason: "r" });
+  const release = { id: "r1", name: "R", released: "2026-05-20", artists: [person("fav")] };
+  const deck = buildDeck({ discover: [pick("a"), pick("b")], deeper: [pick("c")], releases: [release] });
+  expect(deck.map((c) => c.id)).toEqual(["a", "c", "r1", "b"]);
 });
 
 // ── Loading ─────────────────────────────────────────────────────────────────

@@ -4,6 +4,7 @@
 // ── State ───────────────────────────────────────────────────────────────────
 const CACHE_KEY = "personify_cache";
 export const SUGGESTIONS_KEY = "personify_suggestions";
+export const PILE_KEY = "personify_pile"; // suggestions the user kept or skipped
 // Written by earlier versions, which kept tokens readable by page scripts.
 const LEGACY_KEYS = ["spotify_access_token", "spotify_refresh_token", "spotify_token_expiry"];
 const EXPIRY_BUFFER_MS = 60 * 1000;
@@ -55,6 +56,7 @@ export function startLogin() {
   // The next login may be a different account, so drop the previous one's data.
   localStorage.removeItem(CACHE_KEY);
   localStorage.removeItem(SUGGESTIONS_KEY);
+  localStorage.removeItem(PILE_KEY);
   window.location.assign("/api/login");
 }
 
@@ -65,6 +67,7 @@ export async function logout() {
     if (!response.ok) throw new SessionError("unavailable");
     current = null;
     localStorage.removeItem(SUGGESTIONS_KEY);
+    localStorage.removeItem(PILE_KEY);
     // Other open tabs notice this removal; see onLogoutElsewhere.
     localStorage.setItem(CACHE_KEY, "{}");
     localStorage.removeItem(CACHE_KEY);

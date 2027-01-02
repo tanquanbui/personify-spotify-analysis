@@ -7,6 +7,7 @@ Your Spotify listening, laid out as a magazine about you, built with React, Vite
 Pick a time range (4 weeks, 6 months, or 1 year) and the issue updates instantly. **Play as story** shows the same findings as full-screen slides.
 
 - **The cover**: your top artist, with the whole issue colored from their photo
+- **Your sidekick**: a creature shaped by your vibe. Poke it, or drag the scales to see who else you could be
 - **Your vibe**: a listener type, such as "a midnight explorer", from how new, old, late, and varied your music is
 - **The chart**: up to 50 songs, with places moved against your year
 - **Your rotation**: how many artists fill your top 50, average song length, explicit share
@@ -14,8 +15,8 @@ Pick a time range (4 weeks, 6 months, or 1 year) and the issue updates instantly
 - **Your era**: your top tracks by release decade
 - **New and constant artists**: who just arrived, and who never leaves
 - **Your hour**: when you listened, from your last 50 plays
-- **Next month**: the artists and song likely to top your next chart, from how your rankings are moving
-- **Suggestions**: songs by artists new to you, more from your favorites, and recent releases, each with a reason
+- **Next month**: ask the sidekick for the artists and song likely to top your next chart, from how your rankings are moving
+- **The mystery box**: a 3D box to squash, spin, and pop open. Each holds three suggestions to keep or skip: songs by artists new to you, more from your favorites, and recent releases, each with a reason
 - **Genres**, only if Spotify returns them (they are no longer in its API docs)
 
 Spotify removed popularity and follower counts from its API in February 2026, so the old "mainstream score" is gone.
@@ -26,6 +27,8 @@ Both are plain arithmetic in your browser (`src/lib/taste.js`, `src/lib/suggest.
 
 - **Forecast**: blends each artist's rank over 4 weeks, 6 months, and 1 year, plus the recent change. It is a guess and has not been measured against later charts.
 - **Suggestions**: Spotify closed its recommendation, related-artist, and mood data to apps. We search instead for guests on songs you play, other songs by artists on the rise, and their new releases. Results are kept for a day to save quota.
+
+Spotify also [bans games and trivia quizzes](https://developer.spotify.com/policy), and doesn't allow its artwork to be animated, cropped, or covered. Keep playful features to our own drawings: that is why the sleeves flying out of the box are blank, and why it has no rarities, scores, or odds.
 
 ## How login works
 

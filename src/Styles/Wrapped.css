@@ -403,3 +403,8 @@
   padding: 0;
   background: #0d0d0d;
 }
+
+/* ── Sidekick on the vibe slide ── */
+.ws-sidekick .sidekick {
+  width: min(13rem, 30vh);
+}

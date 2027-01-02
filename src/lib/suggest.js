@@ -180,3 +180,22 @@ export function pickSuggestions(data, candidates, now = new Date()) {
 
   return { discover, deeper, releases };
 }
+
+// ── One deck from the three lists, taking turns ─────────────────────────────
+const formatDate = (day) =>
+  new Date(`${day}T00:00`).toLocaleDateString(undefined, { month: "long", day: "numeric" });
+const names = (artists) => artists.map((a) => a.name).join(", ");
+
+export function buildDeck({ discover, deeper, releases }) {
+  const song = ({ track, reason }) =>
+    ({ id: track.id, name: track.name, artists: names(track.artists), image: track.album.image, url: track.url, reason });
+  const lists = [
+    discover.map(song),
+    deeper.map(song),
+    releases.map((a) => ({
+      id: a.id, name: a.name, artists: names(a.artists), image: a.image, url: a.url,
+      reason: `New release, out since ${formatDate(a.released)}`,
+    })),
+  ];
+  return Array.from({ length: PER_LIST }, (_, i) => lists.map((list) => list[i])).flat().filter(Boolean);
+}

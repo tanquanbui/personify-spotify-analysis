@@ -6,6 +6,7 @@
   --rule: #b9c0bd;
   /* Replaced at runtime by a color from the cover artist's photo */
   --ink: #1d3fae;
+  --pop: #ffcf33; /* the sidekick's stage; always under dark text */
   /* Archivo's condensed cut carries headlines; Newsreader carries sentences */
   --display: "Archivo", "Arial Narrow", sans-serif;
   --prose: "Newsreader", Georgia, serif;

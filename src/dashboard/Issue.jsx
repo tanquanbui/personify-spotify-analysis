@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { MotionConfig } from "framer-motion";
 import { Artwork, Movement, TrackRow } from "./parts";
 import { Forecast, Suggestions, Vibe } from "./Ahead";
+import Sidekick from "./Sidekick";
 import WrappedSlides from "../WrappedSlides";
 import { RANGES } from "../lib/spotify";
 import { sampleColor, toInk } from "../lib/palette";
@@ -44,10 +45,13 @@ function Columns({ bars, peak, summary }) {
 }
 
 // ── Masthead ────────────────────────────────────────────────────────────────
-function Masthead({ range, onRangeChange, onPlay }) {
+function Masthead({ range, positions, onRangeChange, onPlay }) {
   return (
     <header className="masthead">
-      <p className="wordmark">Personify</p>
+      <p className="wordmark">
+        {positions && <a href="#sidekick" aria-label="Meet your sidekick"><Sidekick positions={positions} /></a>}
+        Personify
+      </p>
       <div className="ranges" role="group" aria-label="Time range">
         {RANGES.map((r) => (
           <button key={r.id} aria-pressed={r.id === range.id} onClick={() => onRangeChange(r.id)}>{r.label}</button>
@@ -231,9 +235,11 @@ export default function Issue({ report, profile, range, suggestions, onRangeChan
   const name = profile.name?.split(" ")[0];
   const { album, eras, clock, shift, genres, vibe, forecast } = report;
 
+  const positions = vibe && Object.fromEntries(vibe.traits.map((t) => [t.id, t.position]));
+
   return (
     <div className="issue" style={ink}>
-      <Masthead range={range} onRangeChange={onRangeChange} onPlay={() => setPlaying(true)} />
+      <Masthead positions={positions} range={range} onRangeChange={onRangeChange} onPlay={() => setPlaying(true)} />
 
       <main>
         {report.artists.length ? (
@@ -245,7 +251,7 @@ export default function Issue({ report, profile, range, suggestions, onRangeChan
           </section>
         )}
 
-        {vibe && <Vibe vibe={vibe} />}
+        {vibe && <Vibe key={`vibe-${range.id}`} vibe={vibe} report={report} />}
 
         {/* Remounting on range change closes the expanded chart */}
         <div className="spread spread-chart" key={range.id}>
@@ -283,8 +289,8 @@ export default function Issue({ report, profile, range, suggestions, onRangeChan
           )}
         </div>
 
-        {forecast.artists && <Forecast artists={forecast.artists} tracks={forecast.tracks} />}
-        <Suggestions suggestions={suggestions} />
+        {forecast.artists && <Forecast artists={forecast.artists} tracks={forecast.tracks} positions={positions ?? undefined} />}
+        <Suggestions ink={ink?.["--ink"]} suggestions={suggestions} positions={positions ?? undefined} />
       </main>
 
       <footer className="colophon">

@@ -61,20 +61,22 @@ function measureTraits({ tracks, focus, shift, clock }, thisYear) {
   return traits;
 }
 
+const strength = (t) => Math.abs(t.position - 50);
+const byStrength = (traits) => [...traits].sort((a, b) => strength(b) - strength(a));
+
 // The most pronounced trait gives the noun and the runner-up the adjective.
+export function nameVibe(traits) {
+  const words = (t) => t.names[t.position < 50 ? 0 : 1];
+  const [first, second] = byStrength(traits);
+  if (strength(first) < NOTABLE) return "an all-rounder";
+  return strength(second) >= NOTABLE ? `a ${words(second)[0]} ${words(first)[1]}` : `a ${words(first)[1]}`;
+}
+
 export function findVibe(report, now = new Date()) {
   const traits = measureTraits(report, now.getFullYear());
   if (traits.length < 2) return null; // one trait isn't a personality
 
-  const strength = (t) => Math.abs(t.position - 50);
-  const words = (t) => t.names[t.position < 50 ? 0 : 1];
-  const [first, second] = [...traits].sort((a, b) => strength(b) - strength(a));
-
-  let title = "an all-rounder";
-  if (strength(first) >= NOTABLE) {
-    title = strength(second) >= NOTABLE ? `a ${words(second)[0]} ${words(first)[1]}` : `a ${words(first)[1]}`;
-  }
-  return { title, traits, evidence: [first.evidence, second.evidence] };
+  return { title: nameVibe(traits), traits, evidence: byStrength(traits).slice(0, 2).map((t) => t.evidence) };
 }
 
 // ── Forecast ────────────────────────────────────────────────────────────────
