@@ -33,7 +33,8 @@ function findEras(tracks) {
   }
   return {
     decades,
-    favourite: tally(dated, decadeOf)[0].key,
+    // Ties go to the decade of the higher-ranked track
+    favourite: tally(tracks.filter((t) => t.album.year), decadeOf)[0].key,
     oldest: dated[0],
   };
 }
@@ -84,13 +85,29 @@ function findClock(recent) {
   };
 }
 
+// ── Chart movement against the year ─────────────────────────────────────────
+// Returns Map(id → places climbed, or "new" if absent from the year's list).
+// Null for the year itself, which has nothing longer to compare with.
+function findMovement(lists, range) {
+  const year = lists.long_term || [];
+  if (range === "long_term" || !year.length) return null;
+  const rank = new Map(year.map((item, i) => [item.id, i]));
+  return new Map(
+    (lists[range] || []).map((item, i) => [item.id, rank.has(item.id) ? rank.get(item.id) - i : "new"])
+  );
+}
+
 // ── Report for one time range ───────────────────────────────────────────────
 export function buildReport(data, range) {
   const artists = data.artists[range] || [];
   const tracks = data.tracks[range] || [];
   return {
-    artists: artists.slice(0, 5),
-    tracks: tracks.slice(0, 5),
+    artists,
+    tracks,
+    movement: {
+      artists: findMovement(data.artists, range),
+      tracks: findMovement(data.tracks, range),
+    },
     genres: tally(artists.flatMap((a) => a.genres), (g) => g).map((g) => g.key),
     eras: findEras(tracks),
     album: findTopAlbum(tracks),

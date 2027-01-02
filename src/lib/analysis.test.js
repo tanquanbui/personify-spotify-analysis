@@ -24,6 +24,11 @@ test("eras include empty decades and ignore unknown years", () => {
   expect(eras.oldest.name).toBe("c");
 });
 
+test("tied decades go to the higher-ranked track", () => {
+  const long_term = [track("a", "x", 2011), track("b", "x", 1984)];
+  expect(buildReport(data({ tracks: { ...empty, long_term } }), "long_term").eras.favourite).toBe(2010);
+});
+
 test("focus, album, length, and explicit share", () => {
   const same = { id: "al", name: "Album" };
   const long_term = [
@@ -62,4 +67,15 @@ test("clock uses local hours and needs at least 10 plays", () => {
 test("genres are ranked when Spotify returns them", () => {
   const long_term = [artist("a", ["pop"]), artist("b", ["jazz", "pop"])];
   expect(buildReport(data({ artists: { ...empty, long_term } }), "long_term").genres).toEqual(["pop", "jazz"]);
+});
+
+test("movement compares with the year, and the year has none", () => {
+  const artists = {
+    short_term: [artist("b"), artist("new"), artist("a")],
+    medium_term: [],
+    long_term: [artist("a"), artist("b")],
+  };
+  const movement = (range) => buildReport(data({ artists }), range).movement.artists;
+  expect([...movement("short_term")]).toEqual([["b", 1], ["new", "new"], ["a", -2]]);
+  expect(movement("long_term")).toBeNull();
 });

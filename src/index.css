@@ -1,42 +1,48 @@
-@import url('https://fonts.googleapis.com/css2?family=Questrial&family=Inter:wght@400;500;600;700&display=swap');
+/* ── Tokens ── */
+:root {
+  --paper: #e9eceb;
+  --text: #141716;
+  --quiet: #545b58;
+  --rule: #b9c0bd;
+  /* Replaced at runtime by a color from the cover artist's photo */
+  --ink: #1d3fae;
+  /* Archivo's condensed cut carries headlines; Newsreader carries sentences */
+  --display: "Archivo", "Arial Narrow", sans-serif;
+  --prose: "Newsreader", Georgia, serif;
+}
 
+/* ── Base ── */
 *, *::before, *::after {
   box-sizing: border-box;
 }
 
-:root {
-  --bg: #0a0a0a;
-  --surface: #121212;
-  --card: #1a1a1a;
-  --elevated: #282828;
-  --accent: #1DB954;
-  --accent-hover: #1ed760;
-  --text-primary: #ffffff;
-  --text-secondary: #a7a7a7;
-  --text-muted: #535353;
-  --radius: 12px;
-  --radius-lg: 20px;
-}
-
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--text-primary);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--paper);
+  color: var(--text);
+  font-family: var(--display);
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
-h1, h2, h3, h4 {
-  font-family: 'Questrial', sans-serif;
+h1, h2, h3, p, ol, ul, dl, dd, figure {
   margin: 0;
-}
-
-p {
-  margin: 0;
+  padding: 0;
 }
 
 button {
-  font-family: 'Inter', sans-serif;
+  font: inherit;
+  color: inherit;
   cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

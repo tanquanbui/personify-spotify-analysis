@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import WrappedSlides from "./WrappedSlides";
+import Issue from "./dashboard/Issue";
 import { buildReport } from "./lib/analysis";
 import { loadListeningData, RANGES } from "./lib/spotify";
 import { logout, onLogoutElsewhere, startLogin } from "./lib/session";
-import "./Styles/Wrapped.css";
+import "./Styles/Login.css";
 
 // ── Error wording ───────────────────────────────────────────────────────────
 function describeError(error) {
@@ -70,28 +70,27 @@ const Dashboard = () => {
       ? ["Reconnect", startLogin]
       : ["Try again", error.logout ? handleLogout : () => load()];
     return (
-      <div className="ws-loading">
-        <p className="ws-message" role="alert">{error.text}</p>
-        <button className="ws-retry" onClick={action}>{label}</button>
-      </div>
+      <main className="front">
+        <h1>Personify</h1>
+        <div>
+          <p role="alert">{error.text}</p>
+          <button onClick={action}>{label}</button>
+        </div>
+      </main>
     );
   }
 
   if (!report) {
     return (
-      <div className="ws-loading" role="status">
-        <div className="ws-loading-dots">
-          <div className="ws-loading-dot" />
-          <div className="ws-loading-dot" />
-          <div className="ws-loading-dot" />
-        </div>
-        <p className="ws-message">Loading your music…</p>
-      </div>
+      <main className="front">
+        <h1>Personify</h1>
+        <p role="status">Setting your issue…</p>
+      </main>
     );
   }
 
   return (
-    <WrappedSlides
+    <Issue
       report={report}
       profile={data.profile}
       range={RANGES.find((r) => r.id === rangeId)}

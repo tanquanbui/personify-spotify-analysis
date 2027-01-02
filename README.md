@@ -1,12 +1,13 @@
 # Personify
 
-A Spotify Wrapped-style story of your music taste, built with React, Vite, framer-motion, and the Spotify Web API.
+Your Spotify listening, laid out as a magazine about you, built with React, Vite, framer-motion, and the Spotify Web API.
 
 ## What it does
 
-Pick a time range (4 weeks, 6 months, or 1 year) and swipe through:
+Pick a time range (4 weeks, 6 months, or 1 year) and the issue updates instantly. **Play as story** shows the same findings as full-screen slides.
 
-- **Top 5 artists and songs**, with colors taken from their artwork
+- **The cover**: your top artist, with the whole issue colored from their photo
+- **The chart**: up to 50 songs, with places moved against your year
 - **Your rotation**: how many artists fill your top 50, average song length, explicit share
 - **The album you lived in**: the album with the most of your top tracks
 - **Your era**: your top tracks by release decade

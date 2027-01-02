@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { RANGES } from "./lib/spotify";
+import { sampleColor } from "./lib/palette";
+import { formatHour, formatLength, plural } from "./lib/format";
 import "./Styles/Wrapped.css";
 
 // ── Static themes for non-content slides ────────────────────────────────────
@@ -41,60 +42,18 @@ function themeForGenre(genreName) {
   return STATIC_THEMES[h % STATIC_THEMES.length];
 }
 
-// ── Extract dominant palette from an image via Canvas ───────────────────────
+// ── Slide colors from artwork ────────────────────────────────────────────────
 function useImagePalette(imgUrl, fallback) {
   const [palette, setPalette] = useState(fallback);
-
   useEffect(() => {
-    if (!imgUrl) { setPalette(fallback); return; }
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      try {
-        const size = 64;
-        const canvas = document.createElement("canvas");
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, size, size);
-        const { data } = ctx.getImageData(0, 0, size, size);
-
-        let totalR = 0, totalG = 0, totalB = 0, totalW = 0;
-        for (let i = 0; i < data.length; i += 4) {
-          const r = data[i], g = data[i + 1], b = data[i + 2];
-          const brightness = (r + g + b) / 3;
-          // skip near-black and near-white
-          if (brightness < 25 || brightness > 230) continue;
-          const max = Math.max(r, g, b);
-          const min = Math.min(r, g, b);
-          const saturation = max === 0 ? 0 : (max - min) / max;
-          // weight by saturation so muted greys don't dominate
-          const w = saturation * saturation + 0.1;
-          totalR += r * w; totalG += g * w; totalB += b * w; totalW += w;
-        }
-        if (totalW === 0) { setPalette(fallback); return; }
-
-        const dr = totalR / totalW;
-        const dg = totalG / totalW;
-        const db = totalB / totalW;
-
-        // dark background — very muted version
-        const bg = `rgb(${Math.round(dr * 0.18)},${Math.round(dg * 0.18)},${Math.round(db * 0.18)})`;
-        // vivid accent — boosted saturation
-        const accentR = Math.min(255, Math.round(dr * 1.5));
-        const accentG = Math.min(255, Math.round(dg * 1.5));
-        const accentB = Math.min(255, Math.round(db * 1.5));
-        const accent = `rgb(${accentR},${accentG},${accentB})`;
-        // the background is always dark, so text is always white
-        setPalette({ bg, accent, text: "#ffffff" });
-      } catch {
-        setPalette(fallback);
-      }
-    };
-    img.onerror = () => setPalette(fallback);
-    img.src = imgUrl;
-  }, [imgUrl]); // eslint-disable-line react-hooks/exhaustive-deps
-
+    let active = true;
+    sampleColor(imgUrl).then((rgb) => {
+      if (!active || !rgb) return;
+      const scaled = (factor) => `rgb(${rgb.map((v) => Math.min(255, Math.round(v * factor))).join(",")})`;
+      setPalette({ bg: scaled(0.18), accent: scaled(1.5), text: "#ffffff" });
+    });
+    return () => { active = false; };
+  }, [imgUrl]);
   return palette;
 }
 
@@ -138,12 +97,6 @@ const fadeUp = {
 // ── Shared slide pieces ──────────────────────────────────────────────────────
 
 const ordinal = (n) => `${n}${["st", "nd", "rd"][n - 1] || "th"}`;
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-const formatHour = (h) => `${h % 12 || 12}${h < 12 ? "am" : "pm"}`;
-const formatLength = (ms) => {
-  const seconds = Math.round(ms / 1000);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-};
 
 // Stops a control's click from also turning the page
 const stop = (e) => e.stopPropagation();
@@ -202,8 +155,8 @@ function PhotoSlide({ fallbackTheme, image, label, title, subtitle, detail, url 
   );
 }
 
-// Small bar chart; `bars` is [{ key, value, tick }] and the peak is highlighted
-function Bars({ bars, theme, summary }) {
+// Small bar chart; `bars` is [{ key, value, tick }] and the `peak` key is highlighted
+function Bars({ bars, peak, theme, summary }) {
   const max = Math.max(...bars.map((b) => b.value));
   return (
     <motion.div className="ws-bars" variants={fadeUp} role="img" aria-label={summary}>
@@ -212,7 +165,7 @@ function Bars({ bars, theme, summary }) {
           <div className="ws-bar-track">
             <motion.div
               className="ws-bar"
-              style={{ background: theme.accent, opacity: b.value === max ? 1 : 0.4 }}
+              style={{ background: theme.accent, opacity: b.key === peak ? 1 : 0.4 }}
               initial={{ height: 0 }}
               animate={{ height: `${(b.value / max) * 100}%` }}
               transition={{ duration: 0.7, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
@@ -227,41 +180,18 @@ function Bars({ bars, theme, summary }) {
 
 // ── Slides ───────────────────────────────────────────────────────────────────
 
-function IntroSlide({ theme, profile, range, onRangeChange, onLogout }) {
+function IntroSlide({ theme, profile, range }) {
   const name = profile.name?.split(" ")[0];
   return (
-    <>
-      <TextSlide theme={theme} label="Personify">
-        {profile.image && (
-          <motion.img
-            src={profile.image}
-            alt=""
-            className="ws-avatar"
-            variants={fadeUp}
-            style={{ borderColor: theme.accent }}
-          />
-        )}
-        <motion.h1 className="ws-headline" variants={fadeUp}>
-          {name ? `${name}'s` : "Your"} Music Story
-        </motion.h1>
-        <motion.div className="ws-ranges" variants={fadeUp} role="group" aria-label="Time range" onClick={stop}>
-          {RANGES.map((r) => (
-            <button
-              key={r.id}
-              className="ws-range"
-              aria-pressed={r.id === range.id}
-              onClick={() => onRangeChange(r.id)}
-            >
-              {r.label}
-            </button>
-          ))}
-        </motion.div>
-        <motion.p className="ws-body" variants={fadeUp} style={{ opacity: 0.65 }}>
-          Pick a time range, then tap to continue.
-        </motion.p>
-      </TextSlide>
-      <button className="ws-logout" onClick={(e) => { stop(e); onLogout(); }}>Log out</button>
-    </>
+    <TextSlide theme={theme} label="Personify">
+      {profile.image && (
+        <motion.img src={profile.image} alt="" className="ws-avatar" variants={fadeUp} style={{ borderColor: theme.accent }} />
+      )}
+      <motion.h1 className="ws-headline" variants={fadeUp}>{name ? `${name}'s` : "Your"} music story</motion.h1>
+      <motion.p className="ws-body" variants={fadeUp} style={{ opacity: 0.65 }}>
+        Covering {range.phrase}. Tap to continue.
+      </motion.p>
+    </TextSlide>
   );
 }
 
@@ -272,6 +202,7 @@ function ErasSlide({ theme, eras }) {
       {eras.decades.length > 1 && (
         <Bars
           theme={theme}
+          peak={eras.favourite}
           summary={`Top tracks by decade: ${eras.decades.map((d) => `${d.decade}s, ${d.count}`).join("; ")}`}
           bars={eras.decades.map((d) => ({
             key: d.decade, value: d.count, tick: `${String(d.decade).slice(2)}s`,
@@ -334,6 +265,7 @@ function ClockSlide({ theme, clock }) {
       <motion.h2 className="ws-title" variants={fadeUp}>{formatHour(clock.peak)} is your hour</motion.h2>
       <Bars
         theme={theme}
+        peak={clock.peak}
         summary={`Plays by hour of day, peaking at ${formatHour(clock.peak)}`}
         bars={clock.hours.map((value, h) => ({ key: h, value, tick: h % 6 === 0 ? formatHour(h) : "" }))}
       />
@@ -378,8 +310,9 @@ function TopGenresSlide({ genres }) {
   );
 }
 
-function SummarySlide({ theme, report, range, onRefresh, onLogout }) {
-  const columns = [["Artists", report.artists], ["Tracks", report.tracks]].filter(([, items]) => items.length);
+function SummarySlide({ theme, report, range, onClose }) {
+  const columns = [["Artists", report.artists.slice(0, 5)], ["Tracks", report.tracks.slice(0, 5)]]
+    .filter(([, items]) => items.length);
   return (
     <TextSlide theme={theme} label={`That's a wrap on ${range.phrase}`}>
       {columns.length ? (
@@ -397,8 +330,7 @@ function SummarySlide({ theme, report, range, onRefresh, onLogout }) {
         </motion.p>
       )}
       <motion.div className="ws-actions" variants={fadeUp} onClick={stop}>
-        <button className="ws-range" onClick={onRefresh}>Refresh data</button>
-        <button className="ws-range" onClick={onLogout}>Log out</button>
+        <button className="ws-range" onClick={onClose}>Back to the issue</button>
       </motion.div>
     </TextSlide>
   );
@@ -406,13 +338,13 @@ function SummarySlide({ theme, report, range, onRefresh, onLogout }) {
 
 // ── Slide order ──────────────────────────────────────────────────────────────
 // Each entry renders one slide; slides without enough data are left out.
-function buildSlides({ report, profile, range, onRangeChange, onRefresh, onLogout }) {
+function buildSlides({ report, profile, range, onClose }) {
   const { artists, tracks, genres, eras, album, focus, shift, clock } = report;
   const theme = (i) => STATIC_THEMES[i % STATIC_THEMES.length];
 
   return [
-    <IntroSlide theme={theme(0)} profile={profile} range={range} onRangeChange={onRangeChange} onLogout={onLogout} />,
-    ...artists.map((a, i) => (
+    <IntroSlide theme={theme(0)} profile={profile} range={range} />,
+    ...artists.slice(0, 5).map((a, i) => (
       <PhotoSlide
         fallbackTheme={theme(i + 2)} image={a.image} url={a.url} title={a.name}
         label={`Your ${i ? `${ordinal(i + 1)} ` : ""}top artist of ${range.phrase}`}
@@ -423,7 +355,7 @@ function buildSlides({ report, profile, range, onRangeChange, onRefresh, onLogou
     focus && (
       <FocusSlide theme={theme(1)} focus={focus} averageMs={report.averageMs} explicitPercent={report.explicitPercent} />
     ),
-    ...tracks.map((t, i) => (
+    ...tracks.slice(0, 5).map((t, i) => (
       <PhotoSlide
         fallbackTheme={theme(i + 2)} image={t.album.image} url={t.url} title={t.name}
         label={`Your ${i ? `${ordinal(i + 1)} ` : ""}top song of ${range.phrase}`}
@@ -441,7 +373,7 @@ function buildSlides({ report, profile, range, onRangeChange, onRefresh, onLogou
     shift && <ShiftSlide theme={theme(4)} shift={shift} />,
     shift?.constant.length > 0 && <ConstantSlide theme={theme(2)} artists={shift.constant} />,
     clock && <ClockSlide theme={theme(5)} clock={clock} />,
-    <SummarySlide theme={theme(0)} report={report} range={range} onRefresh={onRefresh} onLogout={onLogout} />,
+    <SummarySlide theme={theme(0)} report={report} range={range} onClose={onClose} />,
   ].filter(Boolean);
 }
 
@@ -538,6 +470,8 @@ export default function WrappedSlides(props) {
           {slides[index]}
         </motion.div>
       </AnimatePresence>
+
+      <button className="ws-close" onClick={(e) => { stop(e); props.onClose(); }}>Close</button>
 
       {/* Arrow hints */}
       <div className="ws-nav-hint">
