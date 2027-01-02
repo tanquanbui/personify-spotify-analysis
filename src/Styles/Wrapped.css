@@ -1,5 +1,6 @@
 /* ── Root ── */
 .ws-root {
+  color: #fff;
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -88,7 +89,7 @@
 }
 
 .ws-headline {
-  font-family: 'Questrial', sans-serif;
+  font-family: var(--display);
   font-size: clamp(3rem, 11vw, 5.5rem);
   line-height: 1.0;
   margin: 0 0 1.5rem;
@@ -104,7 +105,7 @@
 
 /* ── Stat / count-up ── */
 .ws-big-number {
-  font-family: 'Questrial', sans-serif;
+  font-family: var(--display);
   font-size: clamp(7rem, 28vw, 15rem);
   line-height: 1;
   letter-spacing: -0.04em;
@@ -150,7 +151,7 @@
 }
 
 .ws-artist-name {
-  font-family: 'Questrial', sans-serif;
+  font-family: var(--display);
   font-size: clamp(2.75rem, 11vw, 5.5rem);
   line-height: 1;
   margin: 0.4rem 0 0.6rem;
@@ -177,7 +178,7 @@
 }
 
 .ws-genre-item {
-  font-family: 'Questrial', sans-serif;
+  font-family: var(--display);
   font-weight: 700;
   line-height: 1.1;
   text-transform: capitalize;
@@ -234,7 +235,7 @@
 }
 
 .ws-diversity-num {
-  font-family: 'Questrial', sans-serif;
+  font-family: var(--display);
   font-size: clamp(4rem, 16vw, 8rem);
   line-height: 1;
   letter-spacing: -0.04em;
@@ -269,8 +270,8 @@
   color: rgba(255, 255, 255, 0.7);
 }
 
-/* ── Logout / disconnect btn ── */
-.ws-logout {
+/* ── Close button ── */
+.ws-close {
   position: absolute;
   top: 2.25rem;
   right: 1rem;
@@ -280,7 +281,6 @@
   color: #fff;
   border-radius: 500px;
   padding: 6px 16px;
-  font-family: 'Inter', sans-serif;
   font-size: 0.7rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -290,40 +290,121 @@
   transition: background 0.15s;
 }
 
-.ws-logout:hover {
+.ws-close:hover {
   background: rgba(0, 0, 0, 0.6);
 }
 
-/* ── Loading screen ── */
-.ws-loading {
-  position: fixed;
-  inset: 0;
-  background: #0a0a0a;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1.5rem;
+/* ── Slide titles and lists ── */
+.ws-title {
+  font-size: clamp(2.5rem, 9vw, 4.5rem);
+  line-height: 1.05;
 }
 
-.ws-loading-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #1DB954;
+.ws-list-item {
+  font-family: var(--display);
+  line-height: 1.2;
+}
+
+/* ── Spotify link ── */
+.ws-link {
   display: inline-block;
-  animation: ws-pulse 1s ease-in-out infinite;
+  margin-top: 1.25rem;
+  color: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-underline-offset: 4px;
 }
 
-@keyframes ws-pulse {
-  0%, 100% { opacity: 0.3; transform: scale(0.85); }
-  50% { opacity: 1; transform: scale(1.15); }
-}
-
-.ws-loading-dots {
+/* ── Closing action ── */
+.ws-actions {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 2rem 0 0;
+  cursor: default;
 }
 
-.ws-loading-dots .ws-loading-dot:nth-child(2) { animation-delay: 0.15s; }
-.ws-loading-dots .ws-loading-dot:nth-child(3) { animation-delay: 0.3s; }
+.ws-range {
+  background: transparent;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 500px;
+  padding: 10px 18px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* ── Bar chart ── */
+.ws-bars {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  max-width: 380px;
+  margin: 2rem 0;
+}
+
+.ws-bar-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.ws-bar-track {
+  height: 140px;
+  display: flex;
+  align-items: flex-end;
+}
+
+.ws-bar {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+}
+
+.ws-bar-tick {
+  display: block;
+  height: 1.2em;
+  margin-top: 0.4rem;
+  font-size: 0.75rem;
+  opacity: 0.6;
+  white-space: nowrap;
+}
+
+/* ── Summary ── */
+.ws-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  width: 100%;
+  text-align: left;
+}
+
+.ws-summary h3 {
+  margin-bottom: 0.75rem;
+}
+
+.ws-summary ol {
+  margin: 0;
+  padding-left: 1.2rem;
+  line-height: 1.4;
+}
+
+.ws-summary li {
+  margin-bottom: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+/* ── Dialog that holds the story ── */
+.story-dialog {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  padding: 0;
+  background: #0d0d0d;
+}
+
+/* ── Sidekick on the vibe slide ── */
+.ws-sidekick .sidekick {
+  width: min(13rem, 30vh);
+}

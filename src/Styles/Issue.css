@@ -1,0 +1,863 @@
+/* ── Page ── */
+.issue {
+  --gutter: clamp(1.25rem, 4vw, 3.5rem);
+  container-type: inline-size;
+}
+
+.issue a {
+  color: inherit;
+}
+
+.issue h1,
+.issue h2 {
+  font-stretch: 62%;
+  font-weight: 800;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.issue h2 {
+  font-size: clamp(2.5rem, 5.5vw, 4.25rem);
+  line-height: 0.95;
+  margin-bottom: 1.5rem;
+}
+
+.prose,
+.standfirst,
+.note {
+  font-family: var(--prose);
+  font-size: 1.2rem;
+  line-height: 1.45;
+  max-width: 34em;
+  text-wrap: pretty;
+}
+
+.note {
+  font-size: 1.05rem;
+  color: var(--quiet);
+  margin: -0.75rem 0 1rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ── Masthead ── */
+.masthead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding: 0.6rem var(--gutter);
+  background: var(--paper);
+}
+
+.wordmark {
+  font-size: 1.75rem;
+  font-weight: 900;
+  font-stretch: 62%;
+  margin-right: auto;
+}
+
+.ranges {
+  display: flex;
+}
+
+.ranges button,
+.play,
+.more,
+.colophon button {
+  min-height: 44px;
+  background: none;
+  border: 0;
+  padding: 0 0.75rem;
+  font-weight: 600;
+}
+
+.ranges button {
+  color: var(--quiet);
+  border-bottom: 3px solid transparent;
+}
+
+.ranges button[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.play {
+  background: var(--ink);
+  color: #fff;
+  padding: 0 1.1rem;
+}
+
+.play:focus-visible {
+  outline-color: var(--ink);
+}
+
+/* ── Cover: one solid field of ink ── */
+.cover {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  background: var(--ink);
+  color: #fff;
+  transition: background-color 0.4s;
+}
+
+.cover-text {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.5rem, 3vw, 3rem) var(--gutter);
+  container-type: inline-size;
+}
+
+.cover-intro {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+/* One condensed letter is about 0.46em wide, so this fits the longest word */
+.cover h1 {
+  font-size: min(15rem, calc(200cqw / var(--letters)));
+  font-weight: 900;
+  line-height: 0.98; /* room for descenders and stacked accents */
+  margin: auto 0 1.5rem;
+  padding-top: 2rem;
+}
+
+.cover a {
+  margin-top: 1.25rem;
+  text-underline-offset: 4px;
+}
+
+.cover-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: min(44rem, 78vh);
+  object-fit: cover;
+}
+
+.blank {
+  padding: 5rem var(--gutter);
+}
+
+.blank h1 {
+  font-size: clamp(3rem, 10vw, 7rem);
+  line-height: 0.9;
+  margin-bottom: 1.5rem;
+}
+
+.no-art {
+  display: block;
+  background: var(--rule);
+}
+
+/* ── Two-column spreads ── */
+.spread {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: clamp(3.5rem, 7vw, 6rem) clamp(2rem, 6vw, 6rem);
+  padding: clamp(3rem, 6vw, 5.5rem) var(--gutter);
+}
+
+.spread > section {
+  min-width: 0;
+}
+
+.spread:empty {
+  display: none;
+}
+
+/* ── Track chart ── */
+.chart,
+.artists,
+.roster {
+  list-style: none;
+}
+
+.chart li {
+  border-top: 1px solid var(--rule);
+}
+
+.chart a {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.6rem 0;
+  text-decoration: none;
+}
+
+.chart a:hover strong,
+.artists a:hover .artist-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rank {
+  font-size: 1.9rem;
+  font-weight: 800;
+  font-stretch: 62%;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.chart .rank {
+  flex: 0 0 1.9rem;
+}
+
+.sleeve {
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+}
+
+.track {
+  flex: 1;
+  min-width: 0;
+}
+
+.track strong,
+.track span {
+  display: block;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+.track span,
+.length {
+  font-size: 0.95rem;
+  color: var(--quiet);
+}
+
+.length,
+.move {
+  font-variant-numeric: tabular-nums;
+}
+
+.move {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--quiet);
+  white-space: nowrap;
+}
+
+.move-up,
+.move-new {
+  color: var(--ink);
+}
+
+.more {
+  margin-top: 0.5rem;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ── Artists ── */
+.artists {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.75rem 1rem;
+}
+
+.artists a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.5rem;
+  align-items: baseline;
+  text-decoration: none;
+}
+
+.artist-photo {
+  grid-column: 1 / -1;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  margin-bottom: 0.4rem;
+}
+
+.artist-name {
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+.artists .move {
+  grid-column: 2;
+}
+
+/* ── Album feature ── */
+.album {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(1.5rem, 5vw, 5rem);
+  align-items: end;
+  margin: 0 var(--gutter);
+  padding: clamp(2rem, 4vw, 3.5rem) 0;
+  border-top: 6px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
+}
+
+.album h2 {
+  font-size: clamp(2.75rem, 8vw, 6.5rem);
+  line-height: 0.9;
+  color: var(--ink);
+}
+
+.album-art {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.album a {
+  display: inline-block;
+  margin-top: 1rem;
+  text-underline-offset: 4px;
+}
+
+/* ── Column charts ── */
+.columns {
+  display: flex;
+  gap: 3px;
+  margin-bottom: 1.5rem;
+}
+
+.column {
+  flex: 1;
+  min-width: 0;
+}
+
+.column-space {
+  display: flex;
+  align-items: flex-end;
+  height: 11rem;
+  border-bottom: 1px solid var(--text);
+}
+
+.bar {
+  width: 100%;
+  background: var(--rule);
+  transition: height 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.bar-peak {
+  background: var(--ink);
+}
+
+.column span {
+  display: block;
+  height: 1.5em;
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  color: var(--quiet);
+}
+
+/* ── Rosters: names set as running text ── */
+.roster {
+  margin-top: 1.25rem;
+  font-size: clamp(1.4rem, 2.4vw, 1.9rem);
+  font-weight: 700;
+  font-stretch: 75%;
+  line-height: 1.35;
+}
+
+.roster a {
+  text-decoration: none;
+}
+
+.roster a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ── Sidekick ── */
+.sidekick {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.sk-body { fill: var(--sk-body, var(--ink)); }
+.sk-trim { color: var(--sk-trim, #fff); }
+.sk-detail { fill: #141716; }
+.sk-detail-line { fill: none; stroke: #141716; stroke-width: 5; }
+.sk-heart { fill: #ff6f61; }
+.sk-sky { fill: var(--sk-trim, #fff); }
+.sk-pupil { fill: #141716; transform: translate(var(--look-x, 0), var(--look-y, 0)); }
+.sk-lid { transition: height 0.25s; }
+.sk-mouth { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; }
+.sk-mouth-open { fill: #fff; }
+
+.sidekick g[class^="act-"] { transform-origin: 50% 95%; transform-box: fill-box; }
+.act-cheer { animation: sk-hop 0.6s cubic-bezier(0.3, 0.7, 0.4, 1); }
+.act-shrug { animation: sk-shake 0.45s; }
+.act-think { animation: sk-sway 0.65s 2 ease-in-out; }
+
+@keyframes sk-hop {
+  0%, 100% { transform: none; }
+  15% { transform: scale(1.1, 0.86); }
+  45% { transform: translateY(-34px) scale(0.95, 1.06); }
+  80% { transform: scale(1.06, 0.92); }
+}
+
+@keyframes sk-shake {
+  25%, 75% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+
+@keyframes sk-sway {
+  25% { transform: rotate(-6deg); }
+  75% { transform: rotate(6deg); }
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wordmark a {
+  width: 2.75rem;
+  --sk-trim: var(--text);
+}
+
+/* ── Chunky buttons that press down ── */
+.chip {
+  min-height: 48px;
+  padding: 0 1.4rem;
+  background: #fff;
+  color: var(--text);
+  border: 2px solid var(--text);
+  border-radius: 999px;
+  box-shadow: 0 4px 0 var(--text);
+  font-weight: 700;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.chip:active {
+  transform: translateY(4px);
+  box-shadow: none;
+}
+
+.chip:disabled { visibility: hidden; }
+.chip-pop { background: var(--pop); }
+.chip-ink { background: var(--ink); color: #fff; }
+.chip-ink:focus-visible { outline-color: var(--ink); }
+
+/* ── Meet your sidekick ── */
+.vibe {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: 2rem clamp(2rem, 6vw, 6rem);
+  padding: clamp(2.5rem, 5vw, 4.5rem) var(--gutter);
+  background: var(--pop);
+  scroll-margin-top: 3.5rem;
+}
+
+.vibe h2 {
+  font-size: clamp(3rem, 7vw, 6rem);
+  line-height: 0.92;
+  min-height: 1.84em; /* two lines, so dragging doesn't shift the page */
+}
+
+.vibe-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.poke {
+  width: min(100%, 23rem);
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 2rem;
+}
+
+.bubble {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 5.5rem;
+  max-width: 24rem;
+  padding: 0.9rem 1.4rem;
+  background: #fff;
+  border-radius: 1.5rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.bubble::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 1px);
+  left: 50%;
+  border: 12px solid transparent;
+  border-top-color: #fff;
+  border-bottom: 0;
+}
+
+.traits {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1.75rem 0 1.25rem;
+  list-style: none;
+}
+
+.traits li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.trait-on { font-weight: 800; }
+
+.traits input {
+  flex-basis: 100%;
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(var(--text), var(--text)) center / 100% 3px no-repeat;
+  cursor: grab;
+}
+
+.traits input:active { cursor: grabbing; }
+
+.traits input::-webkit-slider-thumb {
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  background: var(--ink);
+  border: 3px solid #fff;
+  border-radius: 50%;
+}
+
+.traits input::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  background: var(--ink);
+  border: 3px solid #fff;
+  border-radius: 50%;
+}
+
+/* ── Ask about next month ── */
+.forecast {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  align-items: center;
+  gap: 2.5rem clamp(2rem, 6vw, 6rem);
+  padding: clamp(3rem, 6vw, 5.5rem) var(--gutter);
+  background: var(--ink);
+  color: #fff;
+  transition: background-color 0.4s;
+  --sk-body: var(--pop);
+}
+
+.forecast .sk-mouth { stroke: #141716; }
+.forecast .sk-mouth-open { fill: #141716; }
+.forecast > * { min-width: 0; }
+.forecast .sidekick { width: 11rem; margin-bottom: 1.5rem; }
+.forecast .chip { margin-top: 1.5rem; }
+.forecast ol { list-style: none; }
+
+.forecast li {
+  min-height: 4.6rem;
+  display: flex;
+  align-items: center;
+}
+
+.forecast li + li { border-top: 1px solid rgb(255 255 255 / 0.35); }
+
+.forecast li a,
+.unknown {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  text-decoration: none;
+}
+
+.unknown::after {
+  content: "";
+  width: 55%;
+  height: 1.1rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.25);
+}
+
+.told li { animation: reveal 0.45s calc(var(--turn) * 0.13s) backwards cubic-bezier(0.2, 1.4, 0.4, 1); }
+
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(18px) scale(0.96); }
+}
+
+.forecast li a:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.forecast .rank,
+.forecast .track span { color: inherit; }
+.forecast strong { font-size: 1.25rem; }
+
+/* ── The mystery box ── */
+.crate {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: 2rem clamp(1.5rem, 4vw, 4rem);
+  padding: clamp(3rem, 6vw, 5.5rem) var(--gutter);
+}
+
+.crate-note { padding: clamp(3rem, 6vw, 5.5rem) var(--gutter); }
+
+.box-stage canvas,
+.box-stage svg {
+  display: block;
+  width: 100%;
+  height: 32rem;
+  cursor: grab;
+  touch-action: pan-y; /* sideways drags spin the box; the page still scrolls */
+}
+
+.box-stage canvas[hidden] { display: none; }
+.box-stage canvas:active { cursor: grabbing; }
+
+/* Tall enough for a box's finds, so opening one doesn't move the page */
+.crate-side { min-height: 32rem; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+.crate-side .prose + .chip { margin-top: 1.5rem; }
+.crate-side h2:focus { outline: none; }
+
+.finds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  width: 100%;
+  margin-bottom: 1.5rem;
+  list-style: none;
+}
+
+.find {
+  display: flex;
+  flex-direction: column;
+  padding: 0.8rem;
+  background: #fff;
+  border: 2px solid var(--text);
+  border-radius: 1rem;
+  box-shadow: 0 6px 0 var(--text);
+}
+
+.find-kept { border-color: var(--ink); box-shadow: 0 6px 0 var(--ink); }
+.find-skipped { background: none; border-color: var(--rule); box-shadow: none; }
+
+/* Spotify asks for uncropped artwork with 8px corners (4px when small) */
+.find-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 8px;
+  margin-bottom: 0.7rem;
+}
+
+.sleeve { border-radius: 4px; }
+.find a { text-decoration: none; }
+.find a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+
+.find strong,
+.find a span {
+  display: block;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+.find a .no-art { margin-bottom: 0.7rem; }
+
+.find p {
+  margin: 0.5rem 0 0.8rem;
+  font-family: var(--prose);
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+
+.find-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-bottom: 4px;
+}
+
+.find-buttons .chip { flex: 1; padding: 0 0.6rem; }
+
+.find .find-choice {
+  margin: auto 0 0;
+  min-height: 52px;
+  display: grid;
+  place-items: center;
+  font-family: var(--display);
+  font-weight: 700;
+}
+
+.crate-pile {
+  --sk-trim: var(--text);
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1.25rem, 4vw, 3rem);
+  padding-top: 2.5rem;
+}
+
+.crate-pile h3 {
+  margin: 0 0 0.75rem;
+  font-size: 2rem;
+  font-weight: 800;
+  font-stretch: 62%;
+}
+
+.crate-pile ul { list-style: none; }
+
+.crate-pile li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid var(--rule);
+}
+
+.crate-pile li a {
+  padding: 0.6rem 0;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.crate-pile li a:hover { text-decoration: underline; }
+
+.crate-pile li button {
+  flex: none;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--quiet);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── Colophon ── */
+.colophon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+  margin: 0 var(--gutter);
+  padding: 1rem 0 2rem;
+  border-top: 1px solid var(--rule);
+  color: var(--quiet);
+}
+
+.colophon p {
+  margin-right: auto;
+}
+
+.colophon button {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ── Phones ── */
+@media (max-width: 720px) {
+  .masthead {
+    flex-wrap: wrap;
+    padding-bottom: 0;
+  }
+
+  .ranges {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .ranges button {
+    flex: 1;
+  }
+
+  .cover,
+  .album,
+  .vibe,
+  .crate {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cover-photo {
+    order: -1;
+    min-height: 0;
+    aspect-ratio: 1;
+  }
+
+  .cover h1 {
+    padding-top: 0.75rem;
+  }
+
+  .poke {
+    width: 15rem;
+  }
+
+  .box-stage canvas,
+  .box-stage svg {
+    height: 21rem;
+  }
+
+  .crate-side {
+    min-height: 0;
+  }
+
+  /* Finds become rows: artwork beside the words */
+  .finds {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .find a {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    column-gap: 0.9rem;
+  }
+
+  .find-art {
+    grid-row: 1 / 3;
+    margin: 0;
+  }
+
+  .find strong {
+    align-self: end;
+  }
+
+  .crate-pile {
+    grid-template-columns: 5rem minmax(0, 1fr);
+  }
+
+  .artists {
+    gap: 1.25rem 0.75rem;
+  }
+
+  .artist-name {
+    font-size: 0.9rem;
+  }
+}

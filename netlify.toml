@@ -2,21 +2,15 @@
   command = "npm ci && npm run build"
   publish = "build"
 
+# Vite needs Node 22.12 or newer
+[build.environment]
+  NODE_VERSION = "22"
+
+# Login routes (/api/* and /callback) are declared in netlify/functions/auth.mjs
 [functions]
   directory = "netlify/functions"
 
-# Proxy /api/* to Netlify Functions so the frontend uses relative paths with no CORS issues
-[[redirects]]
-  from = "/api/exchange"
-  to = "/.netlify/functions/exchange"
-  status = 200
-
-[[redirects]]
-  from = "/api/refresh"
-  to = "/.netlify/functions/refresh"
-  status = 200
-
-# SPA fallback — must be last so the rules above take priority
+# SPA fallback
 [[redirects]]
   from = "/*"
   to = "/index.html"
