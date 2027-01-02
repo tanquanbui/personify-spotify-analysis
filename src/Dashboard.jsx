@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Issue from "./dashboard/Issue";
 import { buildReport } from "./lib/analysis";
+import { loadCandidates, pickSuggestions } from "./lib/suggest";
 import { loadListeningData, RANGES } from "./lib/spotify";
 import { logout, onLogoutElsewhere, startLogin } from "./lib/session";
 import "./Styles/Login.css";
@@ -50,6 +51,25 @@ const Dashboard = () => {
 
   useEffect(() => { load(); }, [load]);
 
+  // ── Suggestions load after the page, which works without them ─────────────
+  const [suggestions, setSuggestions] = useState({ status: "loading" });
+  useEffect(() => {
+    if (!data) return;
+    const stop = new AbortController();
+    setSuggestions({ status: "loading" });
+    loadCandidates(data, { signal: stop.signal })
+      .then((found) => {
+        if (stop.signal.aborted) return;
+        setSuggestions(found ? { status: "ready", ...pickSuggestions(data, found) } : { status: "none" });
+      })
+      .catch((err) => {
+        if (stop.signal.aborted) return;
+        console.error("Loading suggestions failed:", err);
+        setSuggestions({ status: "failed" });
+      });
+    return () => stop.abort();
+  }, [data]);
+
   // ── Logout, here or in another tab ────────────────────────────────────────
   useEffect(() => onLogoutElsewhere(() => navigate("/", { replace: true })), [navigate]);
 
@@ -94,6 +114,7 @@ const Dashboard = () => {
       report={report}
       profile={data.profile}
       range={RANGES.find((r) => r.id === rangeId)}
+      suggestions={suggestions}
       onRangeChange={setRangeId}
       onRefresh={() => load({ force: true })}
       onLogout={handleLogout}

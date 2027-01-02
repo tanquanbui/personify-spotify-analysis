@@ -3,6 +3,7 @@
 
 // ── State ───────────────────────────────────────────────────────────────────
 const CACHE_KEY = "personify_cache";
+export const SUGGESTIONS_KEY = "personify_suggestions";
 // Written by earlier versions, which kept tokens readable by page scripts.
 const LEGACY_KEYS = ["spotify_access_token", "spotify_refresh_token", "spotify_token_expiry"];
 const EXPIRY_BUFFER_MS = 60 * 1000;
@@ -53,6 +54,7 @@ export async function getAccessToken(rejected) {
 export function startLogin() {
   // The next login may be a different account, so drop the previous one's data.
   localStorage.removeItem(CACHE_KEY);
+  localStorage.removeItem(SUGGESTIONS_KEY);
   window.location.assign("/api/login");
 }
 
@@ -62,6 +64,7 @@ export async function logout() {
     const response = await fetch("/api/logout", { method: "POST" });
     if (!response.ok) throw new SessionError("unavailable");
     current = null;
+    localStorage.removeItem(SUGGESTIONS_KEY);
     // Other open tabs notice this removal; see onLogoutElsewhere.
     localStorage.setItem(CACHE_KEY, "{}");
     localStorage.removeItem(CACHE_KEY);
@@ -84,18 +87,18 @@ export function removeLegacyTokens() {
 }
 
 // ── Cached Spotify data (cleared by logout) ─────────────────────────────────
-export function readCache(maxAgeMs) {
+export function readCache(maxAgeMs, key = CACHE_KEY) {
   try {
-    const { savedAt, data } = JSON.parse(localStorage.getItem(CACHE_KEY));
+    const { savedAt, data } = JSON.parse(localStorage.getItem(key));
     return Date.now() - savedAt < maxAgeMs ? data : null;
   } catch {
     return null;
   }
 }
 
-export function writeCache(data) {
+export function writeCache(data, key = CACHE_KEY) {
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), data }));
+    localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), data }));
   } catch {
     // Storage full or blocked: the app works without a cache.
   }

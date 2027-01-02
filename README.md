@@ -7,15 +7,25 @@ Your Spotify listening, laid out as a magazine about you, built with React, Vite
 Pick a time range (4 weeks, 6 months, or 1 year) and the issue updates instantly. **Play as story** shows the same findings as full-screen slides.
 
 - **The cover**: your top artist, with the whole issue colored from their photo
+- **Your vibe**: a listener type, such as "a midnight explorer", from how new, old, late, and varied your music is
 - **The chart**: up to 50 songs, with places moved against your year
 - **Your rotation**: how many artists fill your top 50, average song length, explicit share
 - **The album you lived in**: the album with the most of your top tracks
 - **Your era**: your top tracks by release decade
 - **New and constant artists**: who just arrived, and who never leaves
 - **Your hour**: when you listened, from your last 50 plays
+- **Next month**: the artists and song likely to top your next chart, from how your rankings are moving
+- **Suggestions**: songs by artists new to you, more from your favorites, and recent releases, each with a reason
 - **Genres**, only if Spotify returns them (they are no longer in its API docs)
 
 Spotify removed popularity and follower counts from its API in February 2026, so the old "mainstream score" is gone.
+
+## How predictions and suggestions work
+
+Both are plain arithmetic in your browser (`src/lib/taste.js`, `src/lib/suggest.js`). Nothing is sent to a server of ours. Spotify's [developer policy](https://developer.spotify.com/policy) forbids using its data for machine learning. It also restricts analyzing its data and building user profiles, so read it before opening the app to other people.
+
+- **Forecast**: blends each artist's rank over 4 weeks, 6 months, and 1 year, plus the recent change. It is a guess and has not been measured against later charts.
+- **Suggestions**: Spotify closed its recommendation, related-artist, and mood data to apps. We search instead for guests on songs you play, other songs by artists on the rise, and their new releases. Results are kept for a day to save quota.
 
 ## How login works
 

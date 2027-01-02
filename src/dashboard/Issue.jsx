@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MotionConfig } from "framer-motion";
+import { Artwork, Movement, TrackRow } from "./parts";
+import { Forecast, Suggestions, Vibe } from "./Ahead";
 import WrappedSlides from "../WrappedSlides";
 import { RANGES } from "../lib/spotify";
 import { sampleColor, toInk } from "../lib/palette";
@@ -23,27 +25,8 @@ function useCoverInk(image) {
   return ink ? { "--ink": ink } : undefined;
 }
 
-// ── Small pieces ────────────────────────────────────────────────────────────
-function Artwork({ src, className }) {
-  return src
-    ? <img className={className} src={src} alt="" loading="lazy" />
-    : <span className={`${className} no-art`} aria-hidden="true" />;
-}
-
-function Movement({ value }) {
-  if (value === undefined) return null;
-  if (value === "new") return <span className="move move-new">New</span>;
-  if (value === 0) return <span className="move" aria-label="No change">–</span>;
-  const up = value > 0;
-  return (
-    <span className={`move ${up ? "move-up" : ""}`}>
-      <span aria-hidden="true">{up ? "▲" : "▼"} {Math.abs(value)}</span>
-      <span className="sr-only">{up ? "up" : "down"} {Math.abs(value)}</span>
-    </span>
-  );
-}
-
-// Column chart with the `peak` key filled in; `bars` is [{ key, value, tick, title }]
+// ── Column chart ────────────────────────────────────────────────────────────
+// The `peak` key filled in; `bars` is [{ key, value, tick, title }]
 function Columns({ bars, peak, summary }) {
   const max = Math.max(...bars.map((b) => b.value));
   return (
@@ -133,18 +116,10 @@ function Chart({ tracks, movement }) {
       {movement && <p className="note">Arrows show places moved against your chart for the year.</p>}
       <ol className="chart">
         {(open ? tracks : tracks.slice(0, CHART_PREVIEW)).map((t, i) => (
-          <li key={t.id}>
-            <a href={t.url} target="_blank" rel="noreferrer">
-              <span className="rank">{i + 1}</span>
-              <Artwork src={t.album.image} className="sleeve" />
-              <span className="track">
-                <strong>{t.name}</strong>
-                <span>{t.artists.map((a) => a.name).join(", ")}</span>
-              </span>
-              <Movement value={movement?.get(t.id)} />
-              <span className="length">{formatLength(t.durationMs)}</span>
-            </a>
-          </li>
+          <TrackRow key={t.id} track={t} rank={i + 1}>
+            <Movement value={movement?.get(t.id)} />
+            <span className="length">{formatLength(t.durationMs)}</span>
+          </TrackRow>
         ))}
       </ol>
       {tracks.length > CHART_PREVIEW && (
@@ -250,11 +225,11 @@ function StoryDialog({ onClose, ...story }) {
 }
 
 // ── The issue ───────────────────────────────────────────────────────────────
-export default function Issue({ report, profile, range, onRangeChange, onRefresh, onLogout }) {
+export default function Issue({ report, profile, range, suggestions, onRangeChange, onRefresh, onLogout }) {
   const [playing, setPlaying] = useState(false);
   const ink = useCoverInk(report.artists[0]?.image);
   const name = profile.name?.split(" ")[0];
-  const { album, eras, clock, shift, genres } = report;
+  const { album, eras, clock, shift, genres, vibe, forecast } = report;
 
   return (
     <div className="issue" style={ink}>
@@ -269,6 +244,8 @@ export default function Issue({ report, profile, range, onRangeChange, onRefresh
             <p className="prose">Spotify needs more listening from {range.phrase}. Try a longer range, or come back soon.</p>
           </section>
         )}
+
+        {vibe && <Vibe vibe={vibe} />}
 
         {/* Remounting on range change closes the expanded chart */}
         <div className="spread spread-chart" key={range.id}>
@@ -305,6 +282,9 @@ export default function Issue({ report, profile, range, onRangeChange, onRefresh
             </section>
           )}
         </div>
+
+        {forecast.artists && <Forecast artists={forecast.artists} tracks={forecast.tracks} />}
+        <Suggestions suggestions={suggestions} />
       </main>
 
       <footer className="colophon">

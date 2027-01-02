@@ -278,6 +278,30 @@ function ClockSlide({ theme, clock }) {
   );
 }
 
+function VibeSlide({ theme, vibe }) {
+  return (
+    <TextSlide theme={theme} label="Your vibe">
+      <motion.h2 className="ws-title" variants={fadeUp}>You’re {vibe.title}</motion.h2>
+      <motion.p className="ws-body" variants={fadeUp} style={{ opacity: 0.65 }}>
+        We can tell because {vibe.evidence.join(", and ")}.
+      </motion.p>
+    </TextSlide>
+  );
+}
+
+function NextSlide({ theme, next }) {
+  return (
+    <TextSlide theme={theme} label="Our guess for next month">
+      {next.slice(0, 4).map(({ item }, i) => (
+        <motion.p key={item.id} className={`ws-list-item ws-g${i + 2}`} variants={fadeUp}>{item.name}</motion.p>
+      ))}
+      <motion.p className="ws-body" variants={fadeUp} style={{ opacity: 0.65, marginTop: "1.5rem" }}>
+        Based on how your charts have been moving.
+      </motion.p>
+    </TextSlide>
+  );
+}
+
 function TopGenresSlide({ genres }) {
   const topGenre = genres[0];
   const theme = themeForGenre(topGenre);
@@ -339,7 +363,7 @@ function SummarySlide({ theme, report, range, onClose }) {
 // ── Slide order ──────────────────────────────────────────────────────────────
 // Each entry renders one slide; slides without enough data are left out.
 function buildSlides({ report, profile, range, onClose }) {
-  const { artists, tracks, genres, eras, album, focus, shift, clock } = report;
+  const { artists, tracks, genres, eras, album, focus, shift, clock, vibe, forecast } = report;
   const theme = (i) => STATIC_THEMES[i % STATIC_THEMES.length];
 
   return [
@@ -373,6 +397,8 @@ function buildSlides({ report, profile, range, onClose }) {
     shift && <ShiftSlide theme={theme(4)} shift={shift} />,
     shift?.constant.length > 0 && <ConstantSlide theme={theme(2)} artists={shift.constant} />,
     clock && <ClockSlide theme={theme(5)} clock={clock} />,
+    vibe && <VibeSlide theme={theme(1)} vibe={vibe} />,
+    forecast.artists && <NextSlide theme={theme(4)} next={forecast.artists.next} />,
     <SummarySlide theme={theme(0)} report={report} range={range} onClose={onClose} />,
   ].filter(Boolean);
 }

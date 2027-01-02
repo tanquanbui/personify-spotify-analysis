@@ -1,3 +1,5 @@
+import { findVibe, forecast } from "./taste";
+
 // Turns raw listening data into the numbers shown on the slides. Pure functions.
 // Spotify removed popularity and follower counts from its API in 2026, so
 // everything here is derived from rankings, albums, and play times.
@@ -101,7 +103,7 @@ function findMovement(lists, range) {
 export function buildReport(data, range) {
   const artists = data.artists[range] || [];
   const tracks = data.tracks[range] || [];
-  return {
+  const report = {
     artists,
     tracks,
     movement: {
@@ -119,5 +121,7 @@ export function buildReport(data, range) {
     // These two compare or ignore ranges, so they don't depend on `range`.
     shift: findShift(data.artists),
     clock: findClock(data.recent),
+    forecast: { artists: forecast(data.artists), tracks: forecast(data.tracks) },
   };
+  return { ...report, vibe: findVibe(report) };
 }

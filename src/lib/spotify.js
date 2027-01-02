@@ -72,7 +72,7 @@ const toArtist = (a) => ({
   genres: a.genres ?? [],
 });
 
-const toTrack = (t) => ({
+export const toTrack = (t) => ({
   id: t.id,
   name: t.name,
   url: t.external_urls?.spotify ?? null,
@@ -88,6 +88,15 @@ const toTrack = (t) => ({
     artist: (t.album?.artists ?? []).map((a) => a.name).join(", "),
     year: Number(t.album?.release_date?.slice(0, 4)) || null,
   },
+});
+
+export const toAlbum = (a) => ({
+  id: a.id,
+  name: a.name,
+  image: a.images?.[0]?.url ?? null,
+  url: a.external_urls?.spotify ?? null,
+  released: a.release_date ?? null,
+  artists: (a.artists ?? []).map(({ id, name }) => ({ id, name })),
 });
 
 // ── Everything the report needs ─────────────────────────────────────────────
